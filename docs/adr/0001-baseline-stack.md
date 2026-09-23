@@ -10,21 +10,22 @@ These choices have to be made before any application code exists, because the re
 
 Selection criteria, in order:
 
-1. Supported release. Runtimes and databases run on an LTS line that is still maintained. Libraries run on a stable major, never a release candidate.
-2. Widely used and mature, judged from the official release pages, the npm registry, and the Stack Overflow Developer Survey.
-3. Fewest moving parts. One tool that covers a category beats two that overlap.
+1. Supported release. Runtimes and databases run on an LTS line that is still maintained. Libraries run on a stable major, never a release candidate, and on a line that still receives patches. A version that no longer does is taken only when another tool in this stack cannot work with the current one, and the reason is recorded here.
+2. Compatible with the rest of the stack, checked from peer dependency ranges rather than from version numbers.
+3. Widely used and mature, judged from the official release pages, the npm registry, and the Stack Overflow Developer Survey.
+4. Fewest moving parts. One tool that covers a category beats two that overlap.
 
-Versions below were read from the npm registry and the Node.js release page on 2026-09-23.
+Versions and peer dependency ranges below were read from the npm registry and the Node.js release page on 2026-09-23.
 
 ## Options considered
 
 | Category | Chosen | Also considered | Why not |
 | --- | --- | --- | --- |
 | Runtime | Node.js 24 LTS | Node.js 26 | 26 is Current, not LTS. 24 is Active LTS until ~May 2028. |
-| Language | TypeScript 7.0.2, `strict: true` | JavaScript with JSDoc | A shared API contract between frontend and backend is enforceable in the type system. JSDoc gives weaker guarantees for the same effort. |
+| Language | TypeScript 6.0.3, `strict: true` | JavaScript with JSDoc, TypeScript 7.0.2 | A shared API contract between frontend and backend is enforceable in the type system. JSDoc gives weaker guarantees for the same effort. TypeScript 7 is the current release but cannot be linted; see "TypeScript version" below. |
 | Package manager | pnpm 12.5.1 | npm, Yarn | pnpm workspaces are first-class and pnpm refuses to resolve undeclared dependencies, which keeps the backend layers from importing across boundaries by accident. |
 | Formatter | Prettier 3.9.9 | ESLint stylistic rules | Formatting handled by one tool that has no opinions to argue about. |
-| Linter | ESLint 10.11.0, flat config | Biome | ESLint carries the plugins needed for the layering rule in the brief. |
+| Linter | ESLint 10.11.0, flat config | Biome | ESLint runs type-aware rules, which catch bugs the type checker alone does not, such as floating promises. Biome has no equivalent. Both can enforce the layering rule, which only reads import paths. |
 | Test runner | Vitest 5.0.1 | Jest, node:test | Vitest shares the Vite config and runs TypeScript without a separate transform step. One runner for frontend and backend. |
 | Backend framework | Fastify 5.12.5 | Express 5.2.1 | Fastify validates requests and responses from JSON Schema out of the box, which serves the single API contract the brief requires. Express needs a separate validation library for the same result. |
 | Frontend build tool | Vite 8.3.0 | Next.js | The product is an internal tool behind a login. Server-side rendering is not needed, and Next.js would decide the backend architecture that the brief has already fixed. |
@@ -40,6 +41,17 @@ The npm `latest` dist-tag for `prisma` points at `8.0.0-rc.15`. Running `npm ins
 Prisma 7 supports MySQL and receives bug fixes and security updates for 18 months after Prisma 8 reaches general availability.
 
 Prisma is pinned to `7.10.0`. Moving to Prisma 8 waits for a released MySQL library and is a separate ADR.
+
+## TypeScript version
+
+TypeScript 7.0.2 is the current release. It no longer exposes the programmatic compiler API that `typescript-eslint` uses to parse TypeScript, so ESLint cannot lint this codebase on TypeScript 7. The latest `typescript-eslint` release on 2026-09-23 is 8.70.1, which declares `typescript: ">=4.8.4 <6.1.0"` as a peer dependency. Its maintainers have published no target version for TypeScript 7 support.
+
+TypeScript is pinned to `6.0.3`. It was published on 2026-04-16 and receives no further patches. TypeScript has no long-term support line; fixes land only in the current release.
+
+That cost is accepted rather than hidden. TypeScript is a build tool and is not shipped, so a frozen patch line does not reach the product. Moving to TypeScript 7 today would instead mean giving up type-aware linting, which is a check this repository relies on.
+
+Revisit when `typescript-eslint` supports TypeScript 7. That is a new ADR, and TypeScript moves with it.
+
 
 ## Decision
 
@@ -59,3 +71,4 @@ Business logic must not import Fastify or Prisma. This has to hold as a lint rul
 - Vitest and Vite share one configuration, so a change to the build affects the tests.
 - Choosing Fastify means the API contract is written as JSON Schema. Frontend types are generated from it rather than hand-written.
 - Running tests requires Docker.
+- TypeScript stays on 6.0.3, which is no longer patched, until `typescript-eslint` supports TypeScript 7. Both move together in a new ADR.
