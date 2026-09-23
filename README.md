@@ -16,11 +16,11 @@ Next: the monorepo skeleton, where `install`, `typecheck`, `lint`, `format:check
 
 ## Users
 
-| Role | Access |
-| --- | --- |
-| Admin | Manages users and roles. Reads the audit trail. |
-| Manager | Reads and manages all CRM data. |
-| Sales | Manages their own CRM data. |
+| Role    | Access                                          |
+| ------- | ----------------------------------------------- |
+| Admin   | Manages users and roles. Reads the audit trail. |
+| Manager | Reads and manages all CRM data.                 |
+| Sales   | Manages their own CRM data.                     |
 
 ## Fixed technical constraints
 
@@ -38,11 +38,11 @@ The rest of the stack was chosen in `docs/adr/0001-baseline-stack.md`: TypeScrip
 
 ## Documentation
 
-| Path | Contents |
-| --- | --- |
-| `CLAUDE.md` | Working rules for AI-assisted development in this repository |
-| `docs/ai-policy.md` | AI usage policy: models, data handling, agent limits |
-| `docs/adr/` | Architecture decisions, with `template.md` |
-| `docs/specs/` | Feature specifications (empty) |
-| `docs/api/` | API contract (empty) |
-| `.github/pull_request_template.md` | Pull request checklist |
+| Path                               | Contents                                                     |
+| ---------------------------------- | ------------------------------------------------------------ |
+| `CLAUDE.md`                        | Working rules for AI-assisted development in this repository |
+| `docs/ai-policy.md`                | AI usage policy: models, data handling, agent limits         |
+| `docs/adr/`                        | Architecture decisions, with `template.md`                   |
+| `docs/specs/`                      | Feature specifications (empty)                               |
+| `docs/api/`                        | API contract (empty)                                         |
+| `.github/pull_request_template.md` | Pull request checklist                                       |

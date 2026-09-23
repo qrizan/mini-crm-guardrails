@@ -19,18 +19,18 @@ Versions and peer dependency ranges below were read from the npm registry and th
 
 ## Options considered
 
-| Category | Chosen | Also considered | Why not |
-| --- | --- | --- | --- |
-| Runtime | Node.js 24 LTS | Node.js 26 | 26 is Current, not LTS. 24 is Active LTS until ~May 2028. |
-| Language | TypeScript 6.0.3, `strict: true` | JavaScript with JSDoc, TypeScript 7.0.2 | A shared API contract between frontend and backend is enforceable in the type system. JSDoc gives weaker guarantees for the same effort. TypeScript 7 is the current release but cannot be linted; see "TypeScript version" below. |
-| Package manager | pnpm 12.5.1 | npm, Yarn | pnpm workspaces are first-class and pnpm refuses to resolve undeclared dependencies, which keeps the backend layers from importing across boundaries by accident. |
-| Formatter | Prettier 3.9.9 | ESLint stylistic rules | Formatting handled by one tool that has no opinions to argue about. |
-| Linter | ESLint 10.11.0, flat config | Biome | ESLint runs type-aware rules, which catch bugs the type checker alone does not, such as floating promises. Biome has no equivalent. Both can enforce the layering rule, which only reads import paths. |
-| Test runner | Vitest 5.0.1 | Jest, node:test | Vitest shares the Vite config and runs TypeScript without a separate transform step. One runner for frontend and backend. |
-| Backend framework | Fastify 5.12.5 | Express 5.2.1 | Fastify validates requests and responses from JSON Schema out of the box, which serves the single API contract the brief requires. Express needs a separate validation library for the same result. |
-| Frontend build tool | Vite 8.3.0 | Next.js | The product is an internal tool behind a login. Server-side rendering is not needed, and Next.js would decide the backend architecture that the brief has already fixed. |
-| ORM | Prisma 7.10.0 | Prisma 8 | Prisma is fixed by the brief. Version 7 is not: Prisma 8 has no MySQL library yet, and on npm it is still a release candidate. See "Prisma version" below. |
-| Local database | Docker Compose, MySQL 8.4 | MySQL 9.7, installing MySQL on the host | 8.4 and 9.7 are both LTS lines, but Prisma 7 lists MySQL support up to 8.4 only. Docker keeps dev and test databases separate, identical on every machine, and removable with one command. |
+| Category            | Chosen                           | Also considered                         | Why not                                                                                                                                                                                                                            |
+| ------------------- | -------------------------------- | --------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Runtime             | Node.js 24 LTS                   | Node.js 26                              | 26 is Current, not LTS. 24 is Active LTS until ~May 2028.                                                                                                                                                                          |
+| Language            | TypeScript 6.0.3, `strict: true` | JavaScript with JSDoc, TypeScript 7.0.2 | A shared API contract between frontend and backend is enforceable in the type system. JSDoc gives weaker guarantees for the same effort. TypeScript 7 is the current release but cannot be linted; see "TypeScript version" below. |
+| Package manager     | pnpm 12.5.1                      | npm, Yarn                               | pnpm workspaces are first-class and pnpm refuses to resolve undeclared dependencies, which keeps the backend layers from importing across boundaries by accident.                                                                  |
+| Formatter           | Prettier 3.9.9                   | ESLint stylistic rules                  | Formatting handled by one tool that has no opinions to argue about.                                                                                                                                                                |
+| Linter              | ESLint 10.11.0, flat config      | Biome                                   | ESLint runs type-aware rules, which catch bugs the type checker alone does not, such as floating promises. Biome has no equivalent. Both can enforce the layering rule, which only reads import paths.                             |
+| Test runner         | Vitest 5.0.1                     | Jest, node:test                         | Vitest shares the Vite config and runs TypeScript without a separate transform step. One runner for frontend and backend.                                                                                                          |
+| Backend framework   | Fastify 5.12.5                   | Express 5.2.1                           | Fastify validates requests and responses from JSON Schema out of the box, which serves the single API contract the brief requires. Express needs a separate validation library for the same result.                                |
+| Frontend build tool | Vite 8.3.0                       | Next.js                                 | The product is an internal tool behind a login. Server-side rendering is not needed, and Next.js would decide the backend architecture that the brief has already fixed.                                                           |
+| ORM                 | Prisma 7.10.0                    | Prisma 8                                | Prisma is fixed by the brief. Version 7 is not: Prisma 8 has no MySQL library yet, and on npm it is still a release candidate. See "Prisma version" below.                                                                         |
+| Local database      | Docker Compose, MySQL 8.4        | MySQL 9.7, installing MySQL on the host | 8.4 and 9.7 are both LTS lines, but Prisma 7 lists MySQL support up to 8.4 only. Docker keeps dev and test databases separate, identical on every machine, and removable with one command.                                         |
 
 ## Prisma version
 
@@ -51,7 +51,6 @@ TypeScript is pinned to `6.0.3`. It was published on 2026-04-16 and receives no 
 That cost is accepted rather than hidden. TypeScript is a build tool and is not shipped, so a frozen patch line does not reach the product. Moving to TypeScript 7 today would instead mean giving up type-aware linting, which is a check this repository relies on.
 
 Revisit when `typescript-eslint` supports TypeScript 7. That is a new ADR, and TypeScript moves with it.
-
 
 ## Decision
 
