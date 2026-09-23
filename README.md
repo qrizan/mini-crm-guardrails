@@ -8,11 +8,11 @@ One organisation per installation (single tenant).
 
 Setup in progress. No application code yet.
 
-The repository currently holds the working agreement only: the context file for AI-assisted development, permission rules, the AI usage policy, and templates for architecture decisions and pull requests.
+In place: the monorepo skeleton (`apps/api` with empty backend layer folders, `apps/web` with a placeholder page) and the local checks. Requires Node.js 24; the pnpm version is pinned in `package.json`. After `pnpm install`, typecheck, lint, format check, and tests each run as one command from the root (see the scripts in `package.json`). The application itself cannot be run yet.
 
-There is nothing to install or run.
+Not yet in place: a local database, a secret scan before commit, CI, and branch protection on `main`.
 
-Next: the monorepo skeleton, where `install`, `typecheck`, `lint`, `format:check`, and `test` each run as one command.
+Next: the first behavior built test-first (a health endpoint), together with a lint rule that stops business logic from importing the web framework or the ORM.
 
 ## Users
 
