@@ -12,8 +12,7 @@ Further selection criteria are not defined yet.
 
 Claude Pro is a consumer plan. The account setting "Help improve our AI models" is on, so prompts and coding sessions from this account are used to train Anthropic models, and data is retained for 5 years. With the setting off, retention is 30 days. Zero data retention is available only on Claude for Enterprise.
 
-Sessio n transcripts are also stored locally in plaintext under
-`~/.claude/projects/` for 30 days.
+Session transcripts are also stored locally in plaintext under `~/.claude/projects/` for 30 days.
 
 This repository contains no client code, no production data, and no real personal data.
 
@@ -35,7 +34,7 @@ A deny rule does not cover a command that reads a file without naming it, or a s
 - Claude may write code and documentation after a plan is approved and the test is written first.
 - `git push` requires confirmation, enforced by an ask rule.
 - Branch protection on `main` is not implemented.
-- Content the agent reads (web pages, issues, tool output) is treated as data,  not as instructions.
+- Content the agent reads (web pages, issues, tool output) is treated as data, not as instructions.
 
 ## Responsibility
 
