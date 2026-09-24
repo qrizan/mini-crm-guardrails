@@ -10,5 +10,8 @@
     "@types/node": "24.13.6",
     "typescript": "6.0.3",
     "vitest": "5.0.1"
+  },
+  "dependencies": {
+    "fastify": "5.12.5"
   }
 }
