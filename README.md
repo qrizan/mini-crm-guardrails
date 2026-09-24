@@ -6,13 +6,13 @@ One organisation per installation (single tenant).
 
 ## Status
 
-Setup in progress. No application code yet.
+Setup in progress. The only behavior so far is a health endpoint.
 
-In place: the monorepo skeleton (`apps/api` with empty backend layer folders, `apps/web` with a placeholder page) and the local checks. Requires Node.js 24; the pnpm version is pinned in `package.json`. After `pnpm install`, typecheck, lint, format check, and tests each run as one command from the root (see the scripts in `package.json`). The application itself cannot be run yet.
+In place: the monorepo skeleton (`apps/api` with backend layer folders, `apps/web` with a placeholder page) and the local checks. Requires Node.js 24; the pnpm version is pinned in `package.json`. After `pnpm install`, typecheck, lint, format check, and tests each run as one command from the root (see the scripts in `package.json`). A lint rule stops business logic from importing the web framework or the ORM. The API has a `GET /health` endpoint, covered by a test. The application cannot be run yet: no command starts the server.
 
 Not yet in place: a local database, a secret scan before commit, CI, and branch protection on `main`.
 
-Next: the first behavior built test-first (a health endpoint), together with a lint rule that stops business logic from importing the web framework or the ORM.
+Next: a local database and the base ORM setup.
 
 ## Users
 
