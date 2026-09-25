@@ -5,6 +5,9 @@ import tseslint from "typescript-eslint";
 
 export default defineConfig(
   {
+    ignores: ["apps/api/src/infrastructure/prisma/generated/**"],
+  },
+  {
     files: ["**/*.{js,ts,tsx}"],
     extends: [
       js.configs.recommended,
