@@ -8,13 +8,13 @@ One organisation per installation (single tenant).
 
 Setup in progress. The only behavior so far is a health endpoint.
 
-In place: the monorepo skeleton (`apps/api` with backend layer folders, `apps/web` with a placeholder page) and the local checks. Requires Node.js 24; the pnpm version is pinned in `package.json`. After `pnpm install`, typecheck, lint, format check, and tests each run as one command from the root (see the scripts in `package.json`). A lint rule stops business logic from importing the web framework or the ORM. The API has a `GET /health` endpoint, covered by a test. A local MySQL with separate dev and test databases starts with `docker compose up -d`. The API has a Prisma setup, a config loader that validates `DATABASE_URL`, and a Prisma client factory tested against the test database. `CLAUDE.md` lists the commands and the setup steps that are easy to miss.
+In place: the monorepo skeleton (`apps/api` with backend layer folders, `apps/web` with a placeholder page) and the local checks. Requires Node.js 24; the pnpm version is pinned in `package.json`. After `pnpm install`, typecheck, lint, format check, and tests each run as one command from the root (see the scripts in `package.json`). A lint rule stops business logic from importing the web framework or the ORM. The API has a `GET /health` endpoint, covered by a test. A local MySQL with separate dev and test databases starts with `docker compose up -d`. The API has a Prisma setup, a config loader that validates `DATABASE_URL`, and a Prisma client factory tested against the test database. A pre-commit hook runs a secret scan on the staged changes, then the format check and lint. It needs gitleaks 8.30.1 installed locally; `pnpm install` sets up the hook but does not provide gitleaks. `CLAUDE.md` lists the commands and the setup steps that are easy to miss.
 
 The application cannot be run yet: no command starts the server, so the config loader is not called at startup.
 
-Not yet in place: a secret scan before commit, CI, and branch protection on `main`.
+Not yet in place: CI and branch protection on `main`. Until CI exists, a commit made with the hook skipped is not checked.
 
-Next: a secret scan before commit.
+Next: CI that repeats the same checks.
 
 ## Users
 

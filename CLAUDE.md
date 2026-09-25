@@ -29,6 +29,7 @@ Run from the repository root. Requires Node.js 24.
 - MySQL init scripts in `docker/mysql/init` run only when the data volume is empty. After changing one, run `docker compose down -v` (this deletes the local data) and start again.
 - Tests run against `mini_crm_test`: the Vitest config overrides `DATABASE_URL` with `DATABASE_URL_TEST`. Running the tests needs Docker.
 - pnpm blocks dependency install scripts. Only `@prisma/engines` is allowed, in `allowBuilds` in `pnpm-workspace.yaml`.
+- The pre-commit hook (husky) runs `gitleaks git --staged`, then `pnpm format:check` and `pnpm lint`. `pnpm install` sets up the hook but does not install gitleaks: install the 8.30.1 release binary yourself, or every commit is rejected with "command not found". See `docs/adr/0002-pre-commit-checks.md`.
 
 ## Working rules
 
@@ -37,6 +38,7 @@ Run from the repository root. Requires Node.js 24.
 - Do not add a new dependency without permission.
 - Keep changes small and focused; refactoring goes in a separate commit.
 - Run typecheck, lint, format check, and tests before saying the work is done.
+- Never skip the pre-commit hook (`--no-verify`, `HUSKY=0`). If it fails, fix the cause.
 
 ## Security
 
