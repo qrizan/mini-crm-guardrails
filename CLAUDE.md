@@ -17,6 +17,18 @@ Run from the repository root. Requires Node.js 24.
 - `pnpm lint`: ESLint with type-aware rules.
 - `pnpm format:check`: Prettier check. `pnpm format` rewrites files.
 - `pnpm test`: Vitest, all packages.
+- `cp .env.example .env`: create the local environment file. It is git-ignored and holds local credentials.
+- `docker compose up -d`: start the local MySQL with the dev and test databases.
+- `pnpm --filter @mini-crm/api db:generate`: generate the Prisma client. Run it after `pnpm install` and before typecheck or tests.
+
+## Gotchas
+
+- Prisma is pinned to 7.10.0 and MySQL to 8.4. The npm `latest` tag of `prisma` points to a Prisma 8 release candidate that has no MySQL support, so always install it with an explicit version.
+- Prisma 7 does not load `.env` by itself. `apps/api/prisma.config.ts` loads the root `.env` and requires `DATABASE_URL`, including for `db:generate`.
+- The Prisma client is generated into `apps/api/src/infrastructure/prisma/generated` and is git-ignored. A fresh clone has no client until `db:generate` runs.
+- MySQL init scripts in `docker/mysql/init` run only when the data volume is empty. After changing one, run `docker compose down -v` (this deletes the local data) and start again.
+- Tests run against `mini_crm_test`: the Vitest config overrides `DATABASE_URL` with `DATABASE_URL_TEST`. Running the tests needs Docker.
+- pnpm blocks dependency install scripts. Only `@prisma/engines` is allowed, in `allowBuilds` in `pnpm-workspace.yaml`.
 
 ## Working rules
 
