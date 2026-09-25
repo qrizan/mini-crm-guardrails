@@ -60,7 +60,7 @@ Exact versions are pinned in `package.json` and the lockfile. That is the source
 
 React is fixed by the brief and no version is chosen here. It is pinned when the skeleton is created, on the same criteria as the tools above.
 
-Business logic must not import Fastify or Prisma. This holds as a lint rule rather than a convention: `@typescript-eslint/no-restricted-imports`, configured in `eslint.config.mjs` for `apps/api/src/domain` and `apps/api/src/application`. It replaces the base ESLint rule because the base rule does not handle `import type`, which would let the layers depend on Fastify and Prisma types. The rule matches package names, so it does not catch a project file that re-exports them.
+Business logic must not import Fastify or Prisma. This holds as a lint rule rather than a convention: `@typescript-eslint/no-restricted-imports`, configured in `eslint.config.mjs` for `apps/api/src/domain` and `apps/api/src/application`. It replaces the base ESLint rule because the base rule does not handle `import type`, which would let the layers depend on Fastify and Prisma types. The patterns match path segments as well as package names, so a relative import into the generated client under `infrastructure/prisma/generated` is caught too. A project file that re-exports the ORM under another name is not.
 
 ## Consequences
 
