@@ -8,11 +8,13 @@ One organisation per installation (single tenant).
 
 Setup in progress. The only behavior so far is a health endpoint.
 
-In place: the monorepo skeleton (`apps/api` with backend layer folders, `apps/web` with a placeholder page) and the local checks. Requires Node.js 24; the pnpm version is pinned in `package.json`. After `pnpm install`, typecheck, lint, format check, and tests each run as one command from the root (see the scripts in `package.json`). A lint rule stops business logic from importing the web framework or the ORM. The API has a `GET /health` endpoint, covered by a test. The application cannot be run yet: no command starts the server.
+In place: the monorepo skeleton (`apps/api` with backend layer folders, `apps/web` with a placeholder page) and the local checks. Requires Node.js 24; the pnpm version is pinned in `package.json`. After `pnpm install`, typecheck, lint, format check, and tests each run as one command from the root (see the scripts in `package.json`). A lint rule stops business logic from importing the web framework or the ORM. The API has a `GET /health` endpoint, covered by a test. A local MySQL with separate dev and test databases starts with `docker compose up -d`. The API has a Prisma setup, a config loader that validates `DATABASE_URL`, and a Prisma client factory tested against the test database. `CLAUDE.md` lists the commands and the setup steps that are easy to miss.
 
-Not yet in place: a local database, a secret scan before commit, CI, and branch protection on `main`.
+The application cannot be run yet: no command starts the server, so the config loader is not called at startup.
 
-Next: a local database and the base ORM setup.
+Not yet in place: a secret scan before commit, CI, and branch protection on `main`.
+
+Next: a secret scan before commit.
 
 ## Users
 
