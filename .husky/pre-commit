@@ -1,0 +1,3 @@
+gitleaks git --staged --redact
+pnpm format:check
+pnpm lint
