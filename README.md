@@ -12,9 +12,11 @@ In place: the monorepo skeleton (`apps/api` with backend layer folders, `apps/we
 
 The application cannot be run yet: no command starts the server, so the config loader is not called at startup.
 
-Not yet in place: CI and branch protection on `main`. Until CI exists, a commit made with the hook skipped is not checked.
+CI runs on every pull request against `main`: install with a frozen lockfile, generate the Prisma client, typecheck, lint, format check, test against a MySQL service container, build, and a secret scan with the same gitleaks version as the pre-commit hook. Dependabot alerts and security updates are enabled. Code scanning (CodeQL) is not: a private repository needs GitHub Advanced Security for it, which needs a paid plan; see `docs/adr/0003-ci-and-api-runtime.md`.
 
-Next: CI that repeats the same checks.
+Not yet in place: branch protection on `main`. Until it exists, a pull request can be merged without CI passing.
+
+Next: branch protection requiring the CI check to pass before merge.
 
 ## Users
 
