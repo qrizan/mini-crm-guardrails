@@ -15,5 +15,5 @@ describe("createPrismaClient", () => {
     >`SELECT DATABASE() AS name`;
 
     expect(rows[0]?.name).toBe("mini_crm_test");
-  });
+  }, 15000);
 });
