@@ -23,8 +23,8 @@ jobs:
           --health-timeout=5s
           --health-retries=5
     env:
-      DATABASE_URL: mysql://app:ci-app@127.0.0.1:3306/mini_crm_test
-      DATABASE_URL_TEST: mysql://app:ci-app@127.0.0.1:3306/mini_crm_test
+      DATABASE_URL: mysql://app:ci-app@127.0.0.1:3306/mini_crm_test?allowPublicKeyRetrieval=true
+      DATABASE_URL_TEST: mysql://app:ci-app@127.0.0.1:3306/mini_crm_test?allowPublicKeyRetrieval=true
     steps:
       - uses: actions/checkout@v7
 
