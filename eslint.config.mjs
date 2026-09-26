@@ -1,12 +1,13 @@
 // @ts-check
+import { fileURLToPath } from "node:url";
 import js from "@eslint/js";
-import { defineConfig } from "eslint/config";
+import { defineConfig, includeIgnoreFile } from "eslint/config";
 import tseslint from "typescript-eslint";
 
+const gitignorePath = fileURLToPath(new URL(".gitignore", import.meta.url));
+
 export default defineConfig(
-  {
-    ignores: ["apps/api/src/infrastructure/prisma/generated/**"],
-  },
+  includeIgnoreFile(gitignorePath),
   {
     files: ["**/*.{js,ts,tsx}"],
     extends: [
