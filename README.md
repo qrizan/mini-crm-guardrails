@@ -14,9 +14,9 @@ The application cannot be run yet: no command starts the server, so the config l
 
 CI runs on every pull request against `main`: install with a frozen lockfile, generate the Prisma client, typecheck, lint, format check, test against a MySQL service container, build, and a secret scan with the same gitleaks version as the pre-commit hook. Dependabot alerts and security updates are enabled. Code scanning (CodeQL) is not: a private repository needs GitHub Advanced Security for it, which needs a paid plan; see `docs/adr/0003-ci-and-api-runtime.md`.
 
-Not yet in place: branch protection on `main`. Until it exists, a pull request can be merged without CI passing.
+Branch protection on `main` is deferred for the same kind of reason: the GitHub REST API rejects it on a private repository on the Free plan (403, "Upgrade to GitHub Pro or make this repository public to enable this feature"). Until the repository is public or the plan changes, a pull request can be merged without CI passing, and `main` accepts force pushes; see `docs/adr/0003-ci-and-api-runtime.md`.
 
-Next: branch protection requiring the CI check to pass before merge.
+Next: `CLAUDE.md` and `.claude/settings.json`, completed and tested (Phase 0 step 0.9).
 
 ## Users
 

@@ -1,7 +1,28 @@
 {
   "permissions": {
-    "deny": ["Read(.env)", "Read(.env.*)", "Edit(.env)", "Edit(.env.*)"],
-    "ask": ["Bash(git push *)"]
+    "deny": [
+      "Read(.env)",
+      "Read(.env.*)",
+      "Read(!.env.example)",
+      "Edit(.env)",
+      "Edit(.env.*)",
+      "Edit(!.env.example)"
+    ],
+    "allow": [
+      "Bash(pnpm install --frozen-lockfile)",
+      "Bash(pnpm --filter @mini-crm/api db:generate)",
+      "Bash(pnpm typecheck)",
+      "Bash(pnpm lint)",
+      "Bash(pnpm format)",
+      "Bash(pnpm format:check)",
+      "Bash(pnpm test)",
+      "Bash(pnpm build)"
+    ],
+    "ask": [
+      "Bash(git push *)",
+      "Bash(pnpm add *)",
+      "Bash(pnpm --filter @mini-crm/api exec prisma migrate *)"
+    ]
   },
   "autoMemoryEnabled": false
 }

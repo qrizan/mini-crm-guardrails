@@ -10,7 +10,7 @@ See `README.md` for the current status and `docs/adr/` for the decisions behind 
 
 ## Commands
 
-Run from the repository root. Requires Node.js 24.
+Run from the repository root. Requires Node.js 24. Written and tested with Claude Code 2.1.x.
 
 - `pnpm install`: install dependencies. `--frozen-lockfile` checks that the lockfile is in sync.
 - `pnpm typecheck`: TypeScript, all packages.
@@ -27,9 +27,11 @@ Run from the repository root. Requires Node.js 24.
 - Prisma 7 does not load `.env` by itself. `apps/api/prisma.config.ts` loads the root `.env` and requires `DATABASE_URL`, including for `db:generate`.
 - The Prisma client is generated into `apps/api/src/infrastructure/prisma/generated` and is git-ignored. A fresh clone has no client until `db:generate` runs.
 - MySQL init scripts in `docker/mysql/init` run only when the data volume is empty. After changing one, run `docker compose down -v` (this deletes the local data) and start again.
+- MySQL's `caching_sha2_password` authentication cache lives in the running `mysqld` process, not in the container's disk state. Any restart of the process — `docker compose restart`, a host reboot, `down` then `up` on the same volume — clears it, and the next connection needs an RSA key exchange that hangs without `allowPublicKeyRetrieval=true` in the connection string. Both `DATABASE_URL` and `DATABASE_URL_TEST` in `.env.example` carry the flag for this reason.
 - Tests run against `mini_crm_test`: the Vitest config overrides `DATABASE_URL` with `DATABASE_URL_TEST`. Running the tests needs Docker.
 - pnpm blocks dependency install scripts. Only `@prisma/engines` is allowed, in `allowBuilds` in `pnpm-workspace.yaml`.
 - The pre-commit hook (husky) runs `gitleaks git --staged`, then `pnpm format:check` and `pnpm lint`. `pnpm install` sets up the hook but does not install gitleaks: install the 8.30.1 release binary yourself, or every commit is rejected with "command not found". See `docs/adr/0002-pre-commit-checks.md`.
+- `apps/api` runs directly from TypeScript at runtime, using Node 24's native type stripping instead of a separate compile step. This forbids `enum`, a `namespace` with runtime code, constructor parameter properties, and `paths` in `tsconfig.json` — any of those needs a real build step, which is a new ADR. `apps/web` is unaffected; it still builds with `vite build`.
 
 ## Working rules
 

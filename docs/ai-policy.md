@@ -24,10 +24,10 @@ This repository contains no client code, no production data, and no real persona
 
 Enforced by:
 
-- `.claude/settings.json`: deny `Read` and `Edit` on `.env` and `.env.*`
+- `.claude/settings.json`: deny `Read` and `Edit` on `.env` and `.env.*`, except `.env.example`, which holds only placeholders
 - `.gitignore`: `.env` and `.env.*` are untracked
 
-A deny rule does not cover a command that reads a file without naming it, or a script that opens a file itself. Secret scanning in pre-commit and CI is not implemented.
+A deny rule does not cover a command that reads a file without naming it, or a script that opens a file itself. Secret scanning (gitleaks) runs in the pre-commit hook and in CI: it catches a secret about to be committed, not one already sent to a model.
 
 ## Agent autonomy
 
