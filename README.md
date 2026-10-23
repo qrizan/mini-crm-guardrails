@@ -10,7 +10,7 @@ Setup in progress. The only behavior so far is a health endpoint.
 
 In place: the monorepo skeleton (`apps/api` with backend layer folders, `apps/web` with a placeholder page) and the local checks. Requires Node.js 24; the pnpm version is pinned in `package.json`. After `pnpm install`, typecheck, lint, format check, and tests each run as one command from the root (see the scripts in `package.json`). A lint rule stops business logic from importing the web framework or the ORM. The API has a `GET /health` endpoint, covered by a test. A local MySQL with separate dev and test databases starts with `docker compose up -d`. The API has a Prisma setup, a config loader that validates `DATABASE_URL`, and a Prisma client factory tested against the test database. A pre-commit hook runs a secret scan on the staged changes, then the format check and lint. It needs gitleaks 8.30.1 installed locally; `pnpm install` sets up the hook but does not provide gitleaks. `CLAUDE.md` lists the commands and the setup steps that are easy to miss.
 
-The application cannot be run yet: no command starts the server, so the config loader is not called at startup.
+`pnpm dev` starts the API: it loads `.env`, validates `DATABASE_URL`, and listens on `PORT` (default 3000) and `HOST` (default `127.0.0.1`).
 
 CI runs on every pull request against `main`: install with a frozen lockfile, generate the Prisma client, typecheck, lint, format check, test against a MySQL service container, build, and a secret scan with the same gitleaks version as the pre-commit hook. Dependabot alerts and security updates are enabled. Code scanning (CodeQL) is not: a private repository needs GitHub Advanced Security for it, which needs a paid plan; see `docs/adr/0003-ci-and-api-runtime.md`.
 
