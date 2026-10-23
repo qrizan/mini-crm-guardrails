@@ -6,7 +6,8 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:generate": "prisma generate"
+    "db:generate": "prisma generate",
+    "dev": "node src/main.ts"
   },
   "devDependencies": {
     "@types/node": "24.13.6",
