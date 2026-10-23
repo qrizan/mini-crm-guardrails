@@ -11,6 +11,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "pnpm -r test",
+    "dev": "pnpm --filter @mini-crm/api dev",
     "prepare": "husky",
     "build": "pnpm -r build"
   },

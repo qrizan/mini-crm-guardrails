@@ -3,7 +3,8 @@
     "strict": true,
     "module": "nodenext",
     "types": ["node"],
-    "noEmit": true
+    "noEmit": true,
+    "allowImportingTsExtensions": true
   },
   "include": ["src", "vitest.config.ts", "prisma.config.ts"]
 }
