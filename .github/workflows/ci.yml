@@ -39,6 +39,8 @@ jobs:
 
       - run: pnpm --filter @mini-crm/api db:generate
 
+      - run: pnpm --filter @mini-crm/api exec prisma migrate deploy
+
       - run: pnpm typecheck
 
       - run: pnpm lint

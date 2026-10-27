@@ -20,6 +20,8 @@ Run from the repository root. Requires Node.js 24. Written and tested with Claud
 - `cp .env.example .env`: create the local environment file. It is git-ignored and holds local credentials.
 - `docker compose up -d`: start the local MySQL with the dev and test databases.
 - `pnpm --filter @mini-crm/api db:generate`: generate the Prisma client. Run it after `pnpm install` and before typecheck or tests.
+- `pnpm --filter @mini-crm/api db:migrate`: create and apply a migration against `mini_crm_dev` (`DATABASE_URL`).
+- `pnpm --filter @mini-crm/api db:migrate:test`: apply the already-created migrations to `mini_crm_test` (`DATABASE_URL_TEST`), since `db:migrate` only touches the dev database. Needed before the test suite can use a model for the first time.
 
 ## Gotchas
 
