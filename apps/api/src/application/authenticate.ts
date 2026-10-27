@@ -1,5 +1,5 @@
-import { verifyPassword } from "../domain/password.js";
-import { toPublicUser, type FindUserByEmail, type PublicUser } from "./user.js";
+import { verifyPassword } from "../domain/password.ts";
+import { toPublicUser, type FindUserByEmail, type PublicUser } from "./user.ts";
 
 /**
  * Not a real password hash, just a syntactically valid one (see

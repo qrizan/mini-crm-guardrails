@@ -1,6 +1,11 @@
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 import { loadConfig } from "./config.ts";
+import { createPrismaClient } from "./infrastructure/prisma/client.ts";
+import {
+  createFindUserByEmail,
+  createFindUserById,
+} from "./infrastructure/prisma/userRepository.ts";
 import { buildApp } from "./http/app.ts";
 
 config({
@@ -9,7 +14,12 @@ config({
 });
 
 const appConfig = loadConfig(process.env);
-const app = buildApp();
+const prisma = createPrismaClient(appConfig.databaseUrl);
+const app = buildApp({
+  sessionSecret: appConfig.sessionSecret,
+  findUserByEmail: createFindUserByEmail(prisma),
+  findUserById: createFindUserById(prisma),
+});
 
 try {
   const address = await app.listen({
