@@ -30,6 +30,8 @@ The cookie is signed with `SESSION_SECRET`, a new required environment variable,
 
 The session cookie carries no `maxAge`: it is a browser-session cookie that ends when the browser closes, not a fixed expiry window. "Stay signed in" across browser restarts is a new decision, not implied by this one.
 
+`@fastify/session` is registered with `saveUninitialized: false`. Its default (`true`) sets a session, and so a cookie, on every request — including `/health` and a failed login — whether or not the route ever writes to the session. Confirmed 2026-10-27 against the running `pnpm dev` server: every response carried a `Set-Cookie` header before this was set, none did for `/health` after. With the default, the in-memory store also grows by one unused entry per unauthenticated request, with no eviction.
+
 `apps/web`'s Vite dev server proxies `/api` to the API (`server.proxy` in `vite.config.ts`), so the browser only ever talks to one origin in development and the cookie is always first-party. No CORS configuration is added.
 
 The authorization building block (reading the session, attaching the current user and role to the request, and the `requireRole`/ownership checks routes call) is specified in `docs/specs/0001-auth.md`, not here. This ADR covers the mechanism; the spec covers the behavior.

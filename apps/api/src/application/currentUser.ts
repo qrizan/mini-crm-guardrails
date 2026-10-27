@@ -1,4 +1,4 @@
-import { toPublicUser, type FindUserById, type PublicUser } from "./user.js";
+import { toPublicUser, type FindUserById, type PublicUser } from "./user.ts";
 
 /**
  * Resolves the session's user id to a public user, or `null` if the
