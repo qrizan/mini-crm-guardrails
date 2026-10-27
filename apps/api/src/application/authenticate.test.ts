@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { hashPassword } from "../domain/password.js";
 import * as password from "../domain/password.js";
-import { authenticate, type UserRecord } from "./authenticate.js";
+import { authenticate } from "./authenticate.js";
+import type { UserRecord } from "./user.js";
 
 async function makeUser(plainPassword: string): Promise<UserRecord> {
   return {

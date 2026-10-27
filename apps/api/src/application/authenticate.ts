@@ -1,15 +1,5 @@
 import { verifyPassword } from "../domain/password.js";
-
-export interface UserRecord {
-  id: string;
-  email: string;
-  passwordHash: string;
-  role: "ADMIN" | "MANAGER" | "SALES";
-}
-
-export type PublicUser = Omit<UserRecord, "passwordHash">;
-
-export type FindUserByEmail = (email: string) => Promise<UserRecord | null>;
+import { toPublicUser, type FindUserByEmail, type PublicUser } from "./user.js";
 
 /**
  * Not a real password hash, just a syntactically valid one (see
@@ -40,5 +30,5 @@ export async function authenticate(
     return null;
   }
 
-  return { id: user.id, email: user.email, role: user.role };
+  return toPublicUser(user);
 }
