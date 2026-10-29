@@ -22,6 +22,7 @@ Run from the repository root. Requires Node.js 24. Written and tested with Claud
 - `pnpm --filter @mini-crm/api db:generate`: generate the Prisma client. Run it after `pnpm install` and before typecheck or tests.
 - `pnpm --filter @mini-crm/api db:migrate`: create and apply a migration against `mini_crm_dev` (`DATABASE_URL`).
 - `pnpm --filter @mini-crm/api db:migrate:test`: apply the already-created migrations to `mini_crm_test` (`DATABASE_URL_TEST`), since `db:migrate` only touches the dev database. Needed before the test suite can use a model for the first time.
+- `pnpm --filter @mini-crm/api db:seed-admin`: create the first `Admin` user from `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD`. Idempotent; a no-op once any `Admin` exists. Not run automatically.
 
 ## Gotchas
 
