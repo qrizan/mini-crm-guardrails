@@ -6,17 +6,21 @@ One organisation per installation (single tenant).
 
 ## Status
 
-Setup in progress. The only behavior so far is a health endpoint.
+Setup is done; the first CRM data lives behind authentication now.
 
 In place: the monorepo skeleton (`apps/api` with backend layer folders, `apps/web` with a placeholder page) and the local checks. Requires Node.js 24; the pnpm version is pinned in `package.json`. After `pnpm install`, typecheck, lint, format check, and tests each run as one command from the root (see the scripts in `package.json`). A lint rule stops business logic from importing the web framework or the ORM. The API has a `GET /health` endpoint, covered by a test. A local MySQL with separate dev and test databases starts with `docker compose up -d`. The API has a Prisma setup, a config loader that validates `DATABASE_URL`, and a Prisma client factory tested against the test database. A pre-commit hook runs a secret scan on the staged changes, then the format check and lint. It needs gitleaks 8.30.1 installed locally; `pnpm install` sets up the hook but does not provide gitleaks. `CLAUDE.md` lists the commands and the setup steps that are easy to miss.
 
 `pnpm dev` starts the API: it loads `.env`, validates `DATABASE_URL`, and listens on `PORT` (default 3000) and `HOST` (default `127.0.0.1`).
 
+Authentication is in place (`docs/specs/0001-auth.md`, `docs/adr/0004-authentication.md`): `POST /auth/login`, `POST /auth/logout`, and `GET /auth/me`, backed by a session cookie and scrypt-hashed passwords. There is no self-registration; the first `Admin` comes from `pnpm --filter @mini-crm/api db:seed-admin`. The Vite dev server proxies API requests so the SPA and the API share one origin in development.
+
+`Company` is the first CRM entity (`docs/specs/0002-companies.md`): `POST /companies`, `GET /companies`, `GET /companies/:id`, and `PATCH /companies/:id`. A Manager can read and write every company; a Sales rep is limited to the companies they own (`ownerId`), and a request for another rep's company returns `404` rather than `403` to avoid revealing it exists. There is no delete yet, and no audit trail; both are deferred to their own specs.
+
 CI runs on every pull request against `main`: install with a frozen lockfile, generate the Prisma client, typecheck, lint, format check, test against a MySQL service container, build, and a secret scan with the same gitleaks version as the pre-commit hook. Dependabot alerts and security updates are enabled. Code scanning (CodeQL) is not: a private repository needs GitHub Advanced Security for it, which needs a paid plan; see `docs/adr/0003-ci-and-api-runtime.md`.
 
 Branch protection on `main` is deferred for the same kind of reason: the GitHub REST API rejects it on a private repository on the Free plan (403, "Upgrade to GitHub Pro or make this repository public to enable this feature"). Until the repository is public or the plan changes, a pull request can be merged without CI passing, and `main` accepts force pushes; see `docs/adr/0003-ci-and-api-runtime.md`.
 
-Next: `CLAUDE.md` and `.claude/settings.json`, completed and tested (Phase 0 step 0.9).
+Next: contacts and deals, each referencing `Company`, followed by the audit trail.
 
 ## Users
 
@@ -47,6 +51,6 @@ The rest of the stack was chosen in `docs/adr/0001-baseline-stack.md`: TypeScrip
 | `CLAUDE.md`                        | Working rules for AI-assisted development in this repository |
 | `docs/ai-policy.md`                | AI usage policy: models, data handling, agent limits         |
 | `docs/adr/`                        | Architecture decisions, with `template.md`                   |
-| `docs/specs/`                      | Feature specifications (empty)                               |
+| `docs/specs/`                      | Feature specifications                                       |
 | `docs/api/`                        | API contract (empty)                                         |
 | `.github/pull_request_template.md` | Pull request checklist                                       |
