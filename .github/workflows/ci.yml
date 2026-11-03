@@ -25,6 +25,7 @@ jobs:
     env:
       DATABASE_URL: mysql://app:ci-app@127.0.0.1:3306/mini_crm_test?allowPublicKeyRetrieval=true
       DATABASE_URL_TEST: mysql://app:ci-app@127.0.0.1:3306/mini_crm_test?allowPublicKeyRetrieval=true
+      SESSION_SECRET: ci-only-session-secret-not-a-real-credential
     steps:
       - uses: actions/checkout@v7
 
