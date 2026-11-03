@@ -1,0 +1,175 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  createCompanyForUser,
+  getCompanyForUser,
+  listCompaniesForUser,
+  updateCompanyForUser,
+} from "./companies.js";
+import type { CompanyRecord } from "./company.js";
+import type { PublicUser } from "./user.js";
+
+const manager: PublicUser = {
+  id: "manager-1",
+  email: "m@example.com",
+  role: "MANAGER",
+};
+const sales: PublicUser = {
+  id: "sales-1",
+  email: "s@example.com",
+  role: "SALES",
+};
+
+const company: CompanyRecord = {
+  id: "c1",
+  name: "Acme",
+  website: null,
+  notes: null,
+  ownerId: "sales-1",
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
+describe("createCompanyForUser", () => {
+  it("sets ownerId to the current user's id, ignoring any ownerId in the input", async () => {
+    const createCompany = vi.fn().mockResolvedValue(company);
+
+    await createCompanyForUser(createCompany, sales, { name: "Acme" });
+
+    expect(createCompany).toHaveBeenCalledWith({
+      name: "Acme",
+      ownerId: "sales-1",
+    });
+  });
+});
+
+describe("getCompanyForUser", () => {
+  it("returns the company for its owner", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+
+    const result = await getCompanyForUser(findCompanyById, sales, "c1");
+
+    expect(result).toEqual(company);
+  });
+
+  it("returns the company for a manager regardless of owner", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+
+    const result = await getCompanyForUser(findCompanyById, manager, "c1");
+
+    expect(result).toEqual(company);
+  });
+
+  it("returns null for a sales rep who does not own the company", async () => {
+    const otherSales: PublicUser = {
+      id: "sales-2",
+      email: "o@example.com",
+      role: "SALES",
+    };
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+
+    const result = await getCompanyForUser(findCompanyById, otherSales, "c1");
+
+    expect(result).toBeNull();
+  });
+
+  it("returns null when the company does not exist", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(null);
+
+    const result = await getCompanyForUser(findCompanyById, manager, "unknown");
+
+    expect(result).toBeNull();
+  });
+});
+
+describe("listCompaniesForUser", () => {
+  it("lists every company for a manager", async () => {
+    const listAllCompanies = vi.fn().mockResolvedValue([company]);
+    const listCompaniesByOwner = vi.fn();
+
+    const result = await listCompaniesForUser(
+      listAllCompanies,
+      listCompaniesByOwner,
+      manager,
+    );
+
+    expect(result).toEqual([company]);
+    expect(listCompaniesByOwner).not.toHaveBeenCalled();
+  });
+
+  it("lists only the current user's companies for a sales rep", async () => {
+    const listAllCompanies = vi.fn();
+    const listCompaniesByOwner = vi.fn().mockResolvedValue([company]);
+
+    const result = await listCompaniesForUser(
+      listAllCompanies,
+      listCompaniesByOwner,
+      sales,
+    );
+
+    expect(result).toEqual([company]);
+    expect(listCompaniesByOwner).toHaveBeenCalledWith("sales-1");
+    expect(listAllCompanies).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateCompanyForUser", () => {
+  it("updates the company when the sales rep owns it", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+    const updated = { ...company, name: "Acme Corp" };
+    const updateCompany = vi.fn().mockResolvedValue(updated);
+
+    const result = await updateCompanyForUser(
+      findCompanyById,
+      updateCompany,
+      sales,
+      "c1",
+      {
+        name: "Acme Corp",
+      },
+    );
+
+    expect(result).toEqual(updated);
+    expect(updateCompany).toHaveBeenCalledWith("c1", { name: "Acme Corp" });
+  });
+
+  it("returns null and does not call updateCompany for a sales rep who does not own it", async () => {
+    const otherSales: PublicUser = {
+      id: "sales-2",
+      email: "o@example.com",
+      role: "SALES",
+    };
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+    const updateCompany = vi.fn();
+
+    const result = await updateCompanyForUser(
+      findCompanyById,
+      updateCompany,
+      otherSales,
+      "c1",
+      {
+        name: "Nope",
+      },
+    );
+
+    expect(result).toBeNull();
+    expect(updateCompany).not.toHaveBeenCalled();
+  });
+
+  it("returns null when the company does not exist", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(null);
+    const updateCompany = vi.fn();
+
+    const result = await updateCompanyForUser(
+      findCompanyById,
+      updateCompany,
+      manager,
+      "missing",
+      {
+        name: "Nope",
+      },
+    );
+
+    expect(result).toBeNull();
+    expect(updateCompany).not.toHaveBeenCalled();
+  });
+});
