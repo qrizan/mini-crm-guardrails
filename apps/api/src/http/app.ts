@@ -3,6 +3,19 @@ import fastifySession from "@fastify/session";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import packageJson from "../../package.json" with { type: "json" };
 import { authenticate } from "../application/authenticate.ts";
+import {
+  createCompanyForUser,
+  getCompanyForUser,
+  listCompaniesForUser,
+  updateCompanyForUser,
+} from "../application/companies.ts";
+import type {
+  CreateCompany,
+  FindCompanyById,
+  ListAllCompanies,
+  ListCompaniesByOwner,
+  UpdateCompany,
+} from "../application/company.js";
 import { resolveCurrentUser } from "../application/currentUser.ts";
 import type {
   FindUserByEmail,
@@ -28,6 +41,11 @@ export interface BuildAppOptions {
   sessionSecret: string;
   findUserByEmail: FindUserByEmail;
   findUserById: FindUserById;
+  createCompany: CreateCompany;
+  findCompanyById: FindCompanyById;
+  listAllCompanies: ListAllCompanies;
+  listCompaniesByOwner: ListCompaniesByOwner;
+  updateCompany: UpdateCompany;
   /**
    * Whether the session cookie carries the Secure attribute. Defaults to
    * false: no production target is decided yet (ADR-0004), and the local
@@ -44,6 +62,28 @@ const loginBodySchema = {
   properties: {
     email: { type: "string", minLength: 1 },
     password: { type: "string", minLength: 1 },
+  },
+} as const;
+
+const createCompanyBodySchema = {
+  type: "object",
+  required: ["name"],
+  additionalProperties: false,
+  properties: {
+    name: { type: "string", minLength: 1 },
+    website: { type: "string" },
+    notes: { type: "string" },
+  },
+} as const;
+
+const updateCompanyBodySchema = {
+  type: "object",
+  minProperties: 1,
+  additionalProperties: false,
+  properties: {
+    name: { type: "string", minLength: 1 },
+    website: { type: "string" },
+    notes: { type: "string" },
   },
 } as const;
 
@@ -118,6 +158,75 @@ export function buildApp(options: BuildAppOptions) {
     }
     return reply.send(request.currentUser);
   });
+
+  app.post<{ Body: { name: string; website?: string; notes?: string } }>(
+    "/companies",
+    {
+      preHandler: app.requireRole("MANAGER", "SALES"),
+      schema: { body: createCompanyBodySchema },
+    },
+    async (request, reply) => {
+      const company = await createCompanyForUser(
+        options.createCompany,
+        request.currentUser!,
+        request.body,
+      );
+      return reply.code(201).send(company);
+    },
+  );
+
+  app.get(
+    "/companies",
+    { preHandler: app.requireRole("MANAGER", "SALES") },
+    async (request, reply) => {
+      const companies = await listCompaniesForUser(
+        options.listAllCompanies,
+        options.listCompaniesByOwner,
+        request.currentUser!,
+      );
+      return reply.send(companies);
+    },
+  );
+
+  app.get<{ Params: { id: string } }>(
+    "/companies/:id",
+    { preHandler: app.requireRole("MANAGER", "SALES") },
+    async (request, reply) => {
+      const company = await getCompanyForUser(
+        options.findCompanyById,
+        request.currentUser!,
+        request.params.id,
+      );
+      if (!company) {
+        return reply.code(404).send({ error: "not found" });
+      }
+      return reply.send(company);
+    },
+  );
+
+  app.patch<{
+    Params: { id: string };
+    Body: { name?: string; website?: string; notes?: string };
+  }>(
+    "/companies/:id",
+    {
+      preHandler: app.requireRole("MANAGER", "SALES"),
+      schema: { body: updateCompanyBodySchema },
+    },
+    async (request, reply) => {
+      const company = await updateCompanyForUser(
+        options.findCompanyById,
+        options.updateCompany,
+        request.currentUser!,
+        request.params.id,
+        request.body,
+      );
+      if (!company) {
+        return reply.code(404).send({ error: "not found" });
+      }
+      return reply.send(company);
+    },
+  );
 
   return app;
 }

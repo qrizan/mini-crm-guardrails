@@ -1,6 +1,13 @@
 import { fileURLToPath } from "node:url";
 import { config } from "dotenv";
 import { loadConfig } from "./config.ts";
+import {
+  createCreateCompany,
+  createFindCompanyById,
+  createListAllCompanies,
+  createListCompaniesByOwner,
+  createUpdateCompany,
+} from "./infrastructure/prisma/companyRepository.ts";
 import { createPrismaClient } from "./infrastructure/prisma/client.ts";
 import {
   createFindUserByEmail,
@@ -19,6 +26,11 @@ const app = buildApp({
   sessionSecret: appConfig.sessionSecret,
   findUserByEmail: createFindUserByEmail(prisma),
   findUserById: createFindUserById(prisma),
+  createCompany: createCreateCompany(prisma),
+  findCompanyById: createFindCompanyById(prisma),
+  listAllCompanies: createListAllCompanies(prisma),
+  listCompaniesByOwner: createListCompaniesByOwner(prisma),
+  updateCompany: createUpdateCompany(prisma),
 });
 
 try {
