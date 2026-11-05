@@ -16,6 +16,21 @@ import type {
   ListCompaniesByOwner,
   UpdateCompany,
 } from "../application/company.js";
+import {
+  createContactForUser,
+  getContactForUser,
+  listContactsForUser,
+  updateContactForUser,
+} from "../application/contacts.ts";
+import type {
+  CreateContact,
+  FindContactById,
+  ListAllContacts,
+  ListContactsByCompany,
+  ListContactsByCompanyAndOwner,
+  ListContactsByOwner,
+  UpdateContact,
+} from "../application/contact.js";
 import { resolveCurrentUser } from "../application/currentUser.ts";
 import type {
   FindUserByEmail,
@@ -46,6 +61,13 @@ export interface BuildAppOptions {
   listAllCompanies: ListAllCompanies;
   listCompaniesByOwner: ListCompaniesByOwner;
   updateCompany: UpdateCompany;
+  createContact: CreateContact;
+  findContactById: FindContactById;
+  listAllContacts: ListAllContacts;
+  listContactsByOwner: ListContactsByOwner;
+  listContactsByCompany: ListContactsByCompany;
+  listContactsByCompanyAndOwner: ListContactsByCompanyAndOwner;
+  updateContact: UpdateContact;
   /**
    * Whether the session cookie carries the Secure attribute. Defaults to
    * false: no production target is decided yet (ADR-0004), and the local
@@ -84,6 +106,41 @@ const updateCompanyBodySchema = {
     name: { type: "string", minLength: 1 },
     website: { type: "string" },
     notes: { type: "string" },
+  },
+} as const;
+
+const createContactBodySchema = {
+  type: "object",
+  required: ["name", "companyId"],
+  additionalProperties: false,
+  properties: {
+    name: { type: "string", minLength: 1 },
+    companyId: { type: "string", minLength: 1 },
+    email: { type: "string" },
+    phone: { type: "string" },
+    title: { type: "string" },
+    notes: { type: "string" },
+  },
+} as const;
+
+const updateContactBodySchema = {
+  type: "object",
+  minProperties: 1,
+  additionalProperties: false,
+  properties: {
+    name: { type: "string", minLength: 1 },
+    email: { type: "string" },
+    phone: { type: "string" },
+    title: { type: "string" },
+    notes: { type: "string" },
+  },
+} as const;
+
+const listContactsQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    companyId: { type: "string", minLength: 1 },
   },
 } as const;
 
@@ -225,6 +282,100 @@ export function buildApp(options: BuildAppOptions) {
         return reply.code(404).send({ error: "not found" });
       }
       return reply.send(company);
+    },
+  );
+
+  app.post<{
+    Body: {
+      name: string;
+      companyId: string;
+      email?: string;
+      phone?: string;
+      title?: string;
+      notes?: string;
+    };
+  }>(
+    "/contacts",
+    {
+      preHandler: app.requireRole("MANAGER", "SALES"),
+      schema: { body: createContactBodySchema },
+    },
+    async (request, reply) => {
+      const contact = await createContactForUser(
+        options.findCompanyById,
+        options.createContact,
+        request.currentUser!,
+        request.body,
+      );
+      if (!contact) {
+        return reply.code(404).send({ error: "not found" });
+      }
+      return reply.code(201).send(contact);
+    },
+  );
+
+  app.get<{ Querystring: { companyId?: string } }>(
+    "/contacts",
+    {
+      preHandler: app.requireRole("MANAGER", "SALES"),
+      schema: { querystring: listContactsQuerySchema },
+    },
+    async (request, reply) => {
+      const contacts = await listContactsForUser(
+        options.listAllContacts,
+        options.listContactsByOwner,
+        options.listContactsByCompany,
+        options.listContactsByCompanyAndOwner,
+        request.currentUser!,
+        request.query.companyId,
+      );
+      return reply.send(contacts);
+    },
+  );
+
+  app.get<{ Params: { id: string } }>(
+    "/contacts/:id",
+    { preHandler: app.requireRole("MANAGER", "SALES") },
+    async (request, reply) => {
+      const contact = await getContactForUser(
+        options.findContactById,
+        request.currentUser!,
+        request.params.id,
+      );
+      if (!contact) {
+        return reply.code(404).send({ error: "not found" });
+      }
+      return reply.send(contact);
+    },
+  );
+
+  app.patch<{
+    Params: { id: string };
+    Body: {
+      name?: string;
+      email?: string;
+      phone?: string;
+      title?: string;
+      notes?: string;
+    };
+  }>(
+    "/contacts/:id",
+    {
+      preHandler: app.requireRole("MANAGER", "SALES"),
+      schema: { body: updateContactBodySchema },
+    },
+    async (request, reply) => {
+      const contact = await updateContactForUser(
+        options.findContactById,
+        options.updateContact,
+        request.currentUser!,
+        request.params.id,
+        request.body,
+      );
+      if (!contact) {
+        return reply.code(404).send({ error: "not found" });
+      }
+      return reply.send(contact);
     },
   );
 

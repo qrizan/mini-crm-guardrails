@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import packageJson from "../../package.json" with { type: "json" };
 import { hashPassword } from "../domain/password.js";
 import type { CompanyRecord } from "../application/company.js";
+import type { ContactRecord } from "../application/contact.js";
 import type { UserRecord } from "../application/user.js";
 import { buildApp } from "./app.js";
 
@@ -11,6 +12,7 @@ const SESSION_SECRET = "a".repeat(32);
 function buildTestApp(
   users: UserRecord[] = [],
   companies: CompanyRecord[] = [],
+  contacts: ContactRecord[] = [],
 ) {
   return buildApp({
     sessionSecret: SESSION_SECRET,
@@ -41,6 +43,41 @@ function buildTestApp(
       if (!company) throw new Error(`no such company: ${id}`);
       Object.assign(company, patch, { updatedAt: new Date() });
       return Promise.resolve(company);
+    },
+    createContact: (input) => {
+      const contact: ContactRecord = {
+        id: randomUUID(),
+        name: input.name,
+        email: input.email ?? null,
+        phone: input.phone ?? null,
+        title: input.title ?? null,
+        notes: input.notes ?? null,
+        companyId: input.companyId,
+        ownerId: input.ownerId,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      contacts.push(contact);
+      return Promise.resolve(contact);
+    },
+    findContactById: (id) =>
+      Promise.resolve(contacts.find((c) => c.id === id) ?? null),
+    listAllContacts: () => Promise.resolve(contacts),
+    listContactsByOwner: (ownerId) =>
+      Promise.resolve(contacts.filter((c) => c.ownerId === ownerId)),
+    listContactsByCompany: (companyId) =>
+      Promise.resolve(contacts.filter((c) => c.companyId === companyId)),
+    listContactsByCompanyAndOwner: (companyId, ownerId) =>
+      Promise.resolve(
+        contacts.filter(
+          (c) => c.companyId === companyId && c.ownerId === ownerId,
+        ),
+      ),
+    updateContact: (id, patch) => {
+      const contact = contacts.find((c) => c.id === id);
+      if (!contact) throw new Error(`no such contact: ${id}`);
+      Object.assign(contact, patch, { updatedAt: new Date() });
+      return Promise.resolve(contact);
     },
   });
 }
@@ -274,7 +311,10 @@ describe("requireRole", () => {
 describe("/companies", () => {
   const PASSWORD = "correct horse battery staple";
 
-  async function buildUsersAndCookies(companies: CompanyRecord[] = []) {
+  async function buildUsersAndCookies(
+    companies: CompanyRecord[] = [],
+    contacts: ContactRecord[] = [],
+  ) {
     const passwordHash = await hashPassword(PASSWORD);
     const users: UserRecord[] = [
       {
@@ -302,7 +342,7 @@ describe("/companies", () => {
         role: "ADMIN",
       },
     ];
-    const app = buildTestApp(users, companies);
+    const app = buildTestApp(users, companies, contacts);
     const cookies = {
       manager: await loginAndGetCookie(app, "manager@example.com", PASSWORD),
       sales1: await loginAndGetCookie(app, "sales1@example.com", PASSWORD),
@@ -595,6 +635,491 @@ describe("/companies", () => {
       const response = await app.inject({
         method: "PATCH",
         url: "/companies/c1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: {},
+      });
+
+      expect(response.statusCode).toBe(400);
+
+      await app.close();
+    });
+  });
+});
+
+describe("/contacts", () => {
+  const PASSWORD = "correct horse battery staple";
+
+  async function buildUsersAndCookies(
+    companies: CompanyRecord[] = [],
+    contacts: ContactRecord[] = [],
+  ) {
+    const passwordHash = await hashPassword(PASSWORD);
+    const users: UserRecord[] = [
+      {
+        id: "manager-1",
+        email: "manager@example.com",
+        passwordHash,
+        role: "MANAGER",
+      },
+      {
+        id: "sales-1",
+        email: "sales1@example.com",
+        passwordHash,
+        role: "SALES",
+      },
+      {
+        id: "sales-2",
+        email: "sales2@example.com",
+        passwordHash,
+        role: "SALES",
+      },
+      {
+        id: "admin-1",
+        email: "admin@example.com",
+        passwordHash,
+        role: "ADMIN",
+      },
+    ];
+    const app = buildTestApp(users, companies, contacts);
+    const cookies = {
+      manager: await loginAndGetCookie(app, "manager@example.com", PASSWORD),
+      sales1: await loginAndGetCookie(app, "sales1@example.com", PASSWORD),
+      sales2: await loginAndGetCookie(app, "sales2@example.com", PASSWORD),
+      admin: await loginAndGetCookie(app, "admin@example.com", PASSWORD),
+    };
+    return { app, cookies };
+  }
+
+  const companyOwnedBySales1: CompanyRecord = {
+    id: "c1",
+    name: "Acme",
+    website: null,
+    notes: null,
+    ownerId: "sales-1",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  describe("POST /contacts", () => {
+    it("creates a contact owned by the current user when the company is visible to them", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        companyOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/contacts",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { name: "Jane", companyId: "c1", email: "jane@example.com" },
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toMatchObject({
+        name: "Jane",
+        email: "jane@example.com",
+        companyId: "c1",
+        ownerId: "sales-1",
+      });
+
+      await app.close();
+    });
+
+    it("ignores an ownerId passed in the body", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        companyOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/contacts",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { name: "Jane", companyId: "c1", ownerId: "sales-2" },
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toMatchObject({
+        name: "Jane",
+        ownerId: "sales-1",
+      });
+
+      await app.close();
+    });
+
+    it("returns 404 when the company does not exist", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/contacts",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { name: "Jane", companyId: "unknown" },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 404 when a sales rep names a company they don't own", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        companyOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/contacts",
+        cookies: { [cookies.sales2.name]: cookies.sales2.value },
+        payload: { name: "Jane", companyId: "c1" },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("allows a manager to attach a contact to any company", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        companyOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/contacts",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+        payload: { name: "Jane", companyId: "c1" },
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toMatchObject({
+        name: "Jane",
+        ownerId: "manager-1",
+      });
+
+      await app.close();
+    });
+
+    it("returns 403 for an admin", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        companyOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/contacts",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+        payload: { name: "Jane", companyId: "c1" },
+      });
+
+      expect(response.statusCode).toBe(403);
+
+      await app.close();
+    });
+
+    it("returns 401 without a session", async () => {
+      const { app } = await buildUsersAndCookies([companyOwnedBySales1]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/contacts",
+        payload: { name: "Jane", companyId: "c1" },
+      });
+
+      expect(response.statusCode).toBe(401);
+
+      await app.close();
+    });
+  });
+
+  describe("GET /contacts", () => {
+    const companyOwnedBySales2: CompanyRecord = {
+      id: "c2",
+      name: "Globex",
+      website: null,
+      notes: null,
+      ownerId: "sales-2",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    function buildContacts(): ContactRecord[] {
+      return [
+        {
+          id: "ct1",
+          name: "Jane",
+          email: null,
+          phone: null,
+          title: null,
+          notes: null,
+          companyId: "c1",
+          ownerId: "sales-1",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          id: "ct2",
+          name: "Joe",
+          email: null,
+          phone: null,
+          title: null,
+          notes: null,
+          companyId: "c2",
+          ownerId: "sales-2",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+    }
+
+    it("returns every contact for a manager with no filter", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [companyOwnedBySales1, companyOwnedBySales2],
+        buildContacts(),
+      );
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/contacts",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json<ContactRecord[]>().map((c) => c.id)).toEqual([
+        "ct1",
+        "ct2",
+      ]);
+
+      await app.close();
+    });
+
+    it("returns only the current user's contacts for a sales rep with no filter", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [companyOwnedBySales1, companyOwnedBySales2],
+        buildContacts(),
+      );
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/contacts",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json<ContactRecord[]>().map((c) => c.id)).toEqual([
+        "ct1",
+      ]);
+
+      await app.close();
+    });
+
+    it("filters by companyId for a manager", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [companyOwnedBySales1, companyOwnedBySales2],
+        buildContacts(),
+      );
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/contacts?companyId=c2",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json<ContactRecord[]>().map((c) => c.id)).toEqual([
+        "ct2",
+      ]);
+
+      await app.close();
+    });
+
+    it("filters by companyId for a sales rep, bounded by ownership", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [companyOwnedBySales1, companyOwnedBySales2],
+        buildContacts(),
+      );
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/contacts?companyId=c2",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json<ContactRecord[]>()).toEqual([]);
+
+      await app.close();
+    });
+  });
+
+  describe("GET /contacts/:id", () => {
+    it("returns 404 for a sales rep requesting another owner's contact", async () => {
+      const contacts: ContactRecord[] = [
+        {
+          id: "ct1",
+          name: "Jane",
+          email: null,
+          phone: null,
+          title: null,
+          notes: null,
+          companyId: "c1",
+          ownerId: "sales-1",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+      const { app, cookies } = await buildUsersAndCookies(
+        [companyOwnedBySales1],
+        contacts,
+      );
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/contacts/ct1",
+        cookies: { [cookies.sales2.name]: cookies.sales2.value },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 404 for an unknown id", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        companyOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/contacts/unknown",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns the contact for its owner", async () => {
+      const contacts: ContactRecord[] = [
+        {
+          id: "ct1",
+          name: "Jane",
+          email: null,
+          phone: null,
+          title: null,
+          notes: null,
+          companyId: "c1",
+          ownerId: "sales-1",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+      const { app, cookies } = await buildUsersAndCookies(
+        [companyOwnedBySales1],
+        contacts,
+      );
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/contacts/ct1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ id: "ct1", name: "Jane" });
+
+      await app.close();
+    });
+  });
+
+  describe("PATCH /contacts/:id", () => {
+    it("updates the contact when the sales rep owns it", async () => {
+      const contacts: ContactRecord[] = [
+        {
+          id: "ct1",
+          name: "Jane",
+          email: null,
+          phone: null,
+          title: null,
+          notes: null,
+          companyId: "c1",
+          ownerId: "sales-1",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+      const { app, cookies } = await buildUsersAndCookies(
+        [companyOwnedBySales1],
+        contacts,
+      );
+
+      const response = await app.inject({
+        method: "PATCH",
+        url: "/contacts/ct1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { name: "Jane Doe" },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ id: "ct1", name: "Jane Doe" });
+
+      await app.close();
+    });
+
+    it("returns 404 for a sales rep who does not own the contact", async () => {
+      const contacts: ContactRecord[] = [
+        {
+          id: "ct1",
+          name: "Jane",
+          email: null,
+          phone: null,
+          title: null,
+          notes: null,
+          companyId: "c1",
+          ownerId: "sales-1",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+      const { app, cookies } = await buildUsersAndCookies(
+        [companyOwnedBySales1],
+        contacts,
+      );
+
+      const response = await app.inject({
+        method: "PATCH",
+        url: "/contacts/ct1",
+        cookies: { [cookies.sales2.name]: cookies.sales2.value },
+        payload: { name: "Nope" },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 400 for an empty body", async () => {
+      const contacts: ContactRecord[] = [
+        {
+          id: "ct1",
+          name: "Jane",
+          email: null,
+          phone: null,
+          title: null,
+          notes: null,
+          companyId: "c1",
+          ownerId: "sales-1",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+      const { app, cookies } = await buildUsersAndCookies(
+        [companyOwnedBySales1],
+        contacts,
+      );
+
+      const response = await app.inject({
+        method: "PATCH",
+        url: "/contacts/ct1",
         cookies: { [cookies.sales1.name]: cookies.sales1.value },
         payload: {},
       });
