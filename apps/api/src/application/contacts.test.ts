@@ -1,0 +1,286 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  createContactForUser,
+  getContactForUser,
+  listContactsForUser,
+  updateContactForUser,
+} from "./contacts.js";
+import type { ContactRecord } from "./contact.js";
+import type { CompanyRecord } from "./company.js";
+import type { PublicUser } from "./user.js";
+
+const manager: PublicUser = {
+  id: "manager-1",
+  email: "m@example.com",
+  role: "MANAGER",
+};
+const sales: PublicUser = {
+  id: "sales-1",
+  email: "s@example.com",
+  role: "SALES",
+};
+const otherSales: PublicUser = {
+  id: "sales-2",
+  email: "o@example.com",
+  role: "SALES",
+};
+
+const company: CompanyRecord = {
+  id: "c1",
+  name: "Acme",
+  website: null,
+  notes: null,
+  ownerId: "sales-1",
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
+const contact: ContactRecord = {
+  id: "ct1",
+  name: "Jane",
+  email: null,
+  phone: null,
+  title: null,
+  notes: null,
+  companyId: "c1",
+  ownerId: "sales-1",
+  createdAt: new Date(),
+  updatedAt: new Date(),
+};
+
+describe("createContactForUser", () => {
+  it("sets ownerId to the current user's id when the company is visible to them", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+    const createContact = vi.fn().mockResolvedValue(contact);
+
+    const result = await createContactForUser(
+      findCompanyById,
+      createContact,
+      sales,
+      { name: "Jane", companyId: "c1" },
+    );
+
+    expect(result).toEqual(contact);
+    expect(createContact).toHaveBeenCalledWith({
+      name: "Jane",
+      companyId: "c1",
+      ownerId: "sales-1",
+    });
+  });
+
+  it("returns null without creating when the company does not exist", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(null);
+    const createContact = vi.fn();
+
+    const result = await createContactForUser(
+      findCompanyById,
+      createContact,
+      sales,
+      { name: "Jane", companyId: "unknown" },
+    );
+
+    expect(result).toBeNull();
+    expect(createContact).not.toHaveBeenCalled();
+  });
+
+  it("returns null without creating when a sales rep names a company they don't own", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+    const createContact = vi.fn();
+
+    const result = await createContactForUser(
+      findCompanyById,
+      createContact,
+      otherSales,
+      { name: "Jane", companyId: "c1" },
+    );
+
+    expect(result).toBeNull();
+    expect(createContact).not.toHaveBeenCalled();
+  });
+
+  it("allows a manager to attach a contact to any company", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+    const createContact = vi.fn().mockResolvedValue(contact);
+
+    const result = await createContactForUser(
+      findCompanyById,
+      createContact,
+      manager,
+      { name: "Jane", companyId: "c1" },
+    );
+
+    expect(result).toEqual(contact);
+    expect(createContact).toHaveBeenCalledWith({
+      name: "Jane",
+      companyId: "c1",
+      ownerId: "manager-1",
+    });
+  });
+});
+
+describe("getContactForUser", () => {
+  it("returns the contact for its owner", async () => {
+    const findContactById = vi.fn().mockResolvedValue(contact);
+
+    const result = await getContactForUser(findContactById, sales, "ct1");
+
+    expect(result).toEqual(contact);
+  });
+
+  it("returns the contact for a manager regardless of owner", async () => {
+    const findContactById = vi.fn().mockResolvedValue(contact);
+
+    const result = await getContactForUser(findContactById, manager, "ct1");
+
+    expect(result).toEqual(contact);
+  });
+
+  it("returns null for a sales rep who does not own the contact", async () => {
+    const findContactById = vi.fn().mockResolvedValue(contact);
+
+    const result = await getContactForUser(findContactById, otherSales, "ct1");
+
+    expect(result).toBeNull();
+  });
+
+  it("returns null when the contact does not exist", async () => {
+    const findContactById = vi.fn().mockResolvedValue(null);
+
+    const result = await getContactForUser(findContactById, manager, "unknown");
+
+    expect(result).toBeNull();
+  });
+});
+
+describe("listContactsForUser", () => {
+  it("lists every contact for a manager with no companyId filter", async () => {
+    const listAllContacts = vi.fn().mockResolvedValue([contact]);
+    const listContactsByOwner = vi.fn();
+    const listContactsByCompany = vi.fn();
+    const listContactsByCompanyAndOwner = vi.fn();
+
+    const result = await listContactsForUser(
+      listAllContacts,
+      listContactsByOwner,
+      listContactsByCompany,
+      listContactsByCompanyAndOwner,
+      manager,
+      undefined,
+    );
+
+    expect(result).toEqual([contact]);
+    expect(listContactsByOwner).not.toHaveBeenCalled();
+    expect(listContactsByCompany).not.toHaveBeenCalled();
+  });
+
+  it("lists a manager's contacts filtered by companyId", async () => {
+    const listAllContacts = vi.fn();
+    const listContactsByOwner = vi.fn();
+    const listContactsByCompany = vi.fn().mockResolvedValue([contact]);
+    const listContactsByCompanyAndOwner = vi.fn();
+
+    const result = await listContactsForUser(
+      listAllContacts,
+      listContactsByOwner,
+      listContactsByCompany,
+      listContactsByCompanyAndOwner,
+      manager,
+      "c1",
+    );
+
+    expect(result).toEqual([contact]);
+    expect(listContactsByCompany).toHaveBeenCalledWith("c1");
+    expect(listAllContacts).not.toHaveBeenCalled();
+  });
+
+  it("lists only the sales rep's own contacts with no companyId filter", async () => {
+    const listAllContacts = vi.fn();
+    const listContactsByOwner = vi.fn().mockResolvedValue([contact]);
+    const listContactsByCompany = vi.fn();
+    const listContactsByCompanyAndOwner = vi.fn();
+
+    const result = await listContactsForUser(
+      listAllContacts,
+      listContactsByOwner,
+      listContactsByCompany,
+      listContactsByCompanyAndOwner,
+      sales,
+      undefined,
+    );
+
+    expect(result).toEqual([contact]);
+    expect(listContactsByOwner).toHaveBeenCalledWith("sales-1");
+    expect(listAllContacts).not.toHaveBeenCalled();
+  });
+
+  it("lists a sales rep's contacts filtered by companyId, bounded by ownership", async () => {
+    const listAllContacts = vi.fn();
+    const listContactsByOwner = vi.fn();
+    const listContactsByCompany = vi.fn();
+    const listContactsByCompanyAndOwner = vi.fn().mockResolvedValue([contact]);
+
+    const result = await listContactsForUser(
+      listAllContacts,
+      listContactsByOwner,
+      listContactsByCompany,
+      listContactsByCompanyAndOwner,
+      sales,
+      "c1",
+    );
+
+    expect(result).toEqual([contact]);
+    expect(listContactsByCompanyAndOwner).toHaveBeenCalledWith("c1", "sales-1");
+    expect(listContactsByCompany).not.toHaveBeenCalled();
+  });
+});
+
+describe("updateContactForUser", () => {
+  it("updates the contact when the sales rep owns it", async () => {
+    const findContactById = vi.fn().mockResolvedValue(contact);
+    const updated = { ...contact, name: "Jane Doe" };
+    const updateContact = vi.fn().mockResolvedValue(updated);
+
+    const result = await updateContactForUser(
+      findContactById,
+      updateContact,
+      sales,
+      "ct1",
+      { name: "Jane Doe" },
+    );
+
+    expect(result).toEqual(updated);
+    expect(updateContact).toHaveBeenCalledWith("ct1", { name: "Jane Doe" });
+  });
+
+  it("returns null and does not call updateContact for a sales rep who does not own it", async () => {
+    const findContactById = vi.fn().mockResolvedValue(contact);
+    const updateContact = vi.fn();
+
+    const result = await updateContactForUser(
+      findContactById,
+      updateContact,
+      otherSales,
+      "ct1",
+      { name: "Nope" },
+    );
+
+    expect(result).toBeNull();
+    expect(updateContact).not.toHaveBeenCalled();
+  });
+
+  it("returns null when the contact does not exist", async () => {
+    const findContactById = vi.fn().mockResolvedValue(null);
+    const updateContact = vi.fn();
+
+    const result = await updateContactForUser(
+      findContactById,
+      updateContact,
+      manager,
+      "missing",
+      { name: "Nope" },
+    );
+
+    expect(result).toBeNull();
+    expect(updateContact).not.toHaveBeenCalled();
+  });
+});

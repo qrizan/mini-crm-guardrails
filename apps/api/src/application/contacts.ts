@@ -1,0 +1,87 @@
+import { getCompanyForUser } from "./companies.ts";
+import type {
+  ContactRecord,
+  CreateContact,
+  CreateContactInput,
+  FindContactById,
+  ListAllContacts,
+  ListContactsByCompany,
+  ListContactsByCompanyAndOwner,
+  ListContactsByOwner,
+  UpdateContact,
+  UpdateContactInput,
+} from "./contact.ts";
+import type { FindCompanyById } from "./company.ts";
+import type { PublicUser } from "./user.ts";
+
+/**
+ * Returns the created contact, or `null` if `companyId` does not resolve to
+ * a company visible to the current user — see docs/specs/0003-contacts.md,
+ * Access control: that case is a 404, not a 403.
+ */
+export async function createContactForUser(
+  findCompanyById: FindCompanyById,
+  createContact: CreateContact,
+  currentUser: PublicUser,
+  input: Omit<CreateContactInput, "ownerId">,
+): Promise<ContactRecord | null> {
+  const company = await getCompanyForUser(
+    findCompanyById,
+    currentUser,
+    input.companyId,
+  );
+  if (!company) {
+    return null;
+  }
+  return createContact({ ...input, ownerId: currentUser.id });
+}
+
+/**
+ * Returns the contact, or `null` both when it doesn't exist and when a
+ * sales rep requests another owner's contact — see
+ * docs/specs/0003-contacts.md, Access control.
+ */
+export async function getContactForUser(
+  findContactById: FindContactById,
+  currentUser: PublicUser,
+  id: string,
+): Promise<ContactRecord | null> {
+  const contact = await findContactById(id);
+  if (!contact) {
+    return null;
+  }
+  if (currentUser.role === "SALES" && contact.ownerId !== currentUser.id) {
+    return null;
+  }
+  return contact;
+}
+
+export async function listContactsForUser(
+  listAllContacts: ListAllContacts,
+  listContactsByOwner: ListContactsByOwner,
+  listContactsByCompany: ListContactsByCompany,
+  listContactsByCompanyAndOwner: ListContactsByCompanyAndOwner,
+  currentUser: PublicUser,
+  companyId: string | undefined,
+): Promise<ContactRecord[]> {
+  if (currentUser.role === "MANAGER") {
+    return companyId ? listContactsByCompany(companyId) : listAllContacts();
+  }
+  return companyId
+    ? listContactsByCompanyAndOwner(companyId, currentUser.id)
+    : listContactsByOwner(currentUser.id);
+}
+
+export async function updateContactForUser(
+  findContactById: FindContactById,
+  updateContact: UpdateContact,
+  currentUser: PublicUser,
+  id: string,
+  patch: UpdateContactInput,
+): Promise<ContactRecord | null> {
+  const existing = await getContactForUser(findContactById, currentUser, id);
+  if (!existing) {
+    return null;
+  }
+  return updateContact(id, patch);
+}
