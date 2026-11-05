@@ -4,3 +4,14 @@ packages:
 allowBuilds:
   "@prisma/engines": true
   prisma: false
+overrides:
+  # Transitive dependencies with open Dependabot alerts, pinned to the
+  # first patched version. None of these are direct dependencies; see
+  # the commit that added this block for the alert numbers closed.
+  deepmerge-ts: 8.0.0
+  "fast-uri@3": 3.1.9
+  "fast-uri@4": 4.2.3
+  mariadb: 3.5.4
+  mysql2: 3.23.1
+  source-map-js: 1.2.2
+  "@vitest/mocker": 5.0.3
