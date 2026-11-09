@@ -16,11 +16,13 @@ Authentication is in place (`docs/specs/0001-auth.md`, `docs/adr/0004-authentica
 
 `Company` is the first CRM entity (`docs/specs/0002-companies.md`): `POST /companies`, `GET /companies`, `GET /companies/:id`, and `PATCH /companies/:id`. A Manager can read and write every company; a Sales rep is limited to the companies they own (`ownerId`), and a request for another rep's company returns `404` rather than `403` to avoid revealing it exists. There is no delete yet, and no audit trail; both are deferred to their own specs.
 
+`Contact` is next (`docs/specs/0003-contacts.md`): `POST /contacts`, `GET /contacts`, `GET /contacts/:id`, and `PATCH /contacts/:id`. Every contact belongs to exactly one `Company` and has its own `ownerId`, independent of the company's owner. Access follows the same Manager/Sales split as `Company`; creating a contact additionally requires the given `companyId` to resolve to a company the current user can already see, otherwise `404`. `GET /contacts` takes an optional `companyId` filter. No delete, and no reassigning `ownerId` or `companyId` after creation.
+
 CI runs on every pull request against `main`: install with a frozen lockfile, generate the Prisma client, typecheck, lint, format check, test against a MySQL service container, build, and a secret scan with the same gitleaks version as the pre-commit hook. Dependabot alerts and security updates are enabled. Code scanning (CodeQL) is not: a private repository needs GitHub Advanced Security for it, which needs a paid plan; see `docs/adr/0003-ci-and-api-runtime.md`.
 
 Branch protection on `main` is deferred for the same kind of reason: the GitHub REST API rejects it on a private repository on the Free plan (403, "Upgrade to GitHub Pro or make this repository public to enable this feature"). Until the repository is public or the plan changes, a pull request can be merged without CI passing, and `main` accepts force pushes; see `docs/adr/0003-ci-and-api-runtime.md`.
 
-Next: contacts and deals, each referencing `Company`, followed by the audit trail.
+Next: `Deal`, referencing `Contact`, followed by the audit trail.
 
 ## Users
 
