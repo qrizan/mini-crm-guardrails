@@ -4,6 +4,7 @@ import packageJson from "../../package.json" with { type: "json" };
 import { hashPassword } from "../domain/password.js";
 import type { CompanyRecord } from "../application/company.js";
 import type { ContactRecord } from "../application/contact.js";
+import type { DealRecord } from "../application/deal.js";
 import type { UserRecord } from "../application/user.js";
 import { buildApp } from "./app.js";
 
@@ -13,6 +14,7 @@ function buildTestApp(
   users: UserRecord[] = [],
   companies: CompanyRecord[] = [],
   contacts: ContactRecord[] = [],
+  deals: DealRecord[] = [],
 ) {
   return buildApp({
     sessionSecret: SESSION_SECRET,
@@ -78,6 +80,39 @@ function buildTestApp(
       if (!contact) throw new Error(`no such contact: ${id}`);
       Object.assign(contact, patch, { updatedAt: new Date() });
       return Promise.resolve(contact);
+    },
+    createDeal: (input) => {
+      const deal: DealRecord = {
+        id: randomUUID(),
+        title: input.title,
+        value: input.value,
+        stage: input.stage ?? "OPEN",
+        contactId: input.contactId,
+        ownerId: input.ownerId,
+        notes: input.notes ?? null,
+        closedAt: input.closedAt ?? null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+      deals.push(deal);
+      return Promise.resolve(deal);
+    },
+    findDealById: (id) =>
+      Promise.resolve(deals.find((d) => d.id === id) ?? null),
+    listAllDeals: () => Promise.resolve(deals),
+    listDealsByOwner: (ownerId) =>
+      Promise.resolve(deals.filter((d) => d.ownerId === ownerId)),
+    listDealsByContact: (contactId) =>
+      Promise.resolve(deals.filter((d) => d.contactId === contactId)),
+    listDealsByContactAndOwner: (contactId, ownerId) =>
+      Promise.resolve(
+        deals.filter((d) => d.contactId === contactId && d.ownerId === ownerId),
+      ),
+    updateDeal: (id, patch) => {
+      const deal = deals.find((d) => d.id === id);
+      if (!deal) throw new Error(`no such deal: ${id}`);
+      Object.assign(deal, patch, { updatedAt: new Date() });
+      return Promise.resolve(deal);
     },
   });
 }
@@ -1125,6 +1160,533 @@ describe("/contacts", () => {
       });
 
       expect(response.statusCode).toBe(400);
+
+      await app.close();
+    });
+  });
+});
+
+describe("/deals", () => {
+  const PASSWORD = "correct horse battery staple";
+
+  async function buildUsersAndCookies(
+    contacts: ContactRecord[] = [],
+    deals: DealRecord[] = [],
+  ) {
+    const passwordHash = await hashPassword(PASSWORD);
+    const users: UserRecord[] = [
+      {
+        id: "manager-1",
+        email: "manager@example.com",
+        passwordHash,
+        role: "MANAGER",
+      },
+      {
+        id: "sales-1",
+        email: "sales1@example.com",
+        passwordHash,
+        role: "SALES",
+      },
+      {
+        id: "sales-2",
+        email: "sales2@example.com",
+        passwordHash,
+        role: "SALES",
+      },
+      {
+        id: "admin-1",
+        email: "admin@example.com",
+        passwordHash,
+        role: "ADMIN",
+      },
+    ];
+    const app = buildTestApp(users, [], contacts, deals);
+    const cookies = {
+      manager: await loginAndGetCookie(app, "manager@example.com", PASSWORD),
+      sales1: await loginAndGetCookie(app, "sales1@example.com", PASSWORD),
+      sales2: await loginAndGetCookie(app, "sales2@example.com", PASSWORD),
+      admin: await loginAndGetCookie(app, "admin@example.com", PASSWORD),
+    };
+    return { app, cookies };
+  }
+
+  const contactOwnedBySales1: ContactRecord = {
+    id: "ct1",
+    name: "Jane",
+    email: null,
+    phone: null,
+    title: null,
+    notes: null,
+    companyId: "c1",
+    ownerId: "sales-1",
+    createdAt: new Date(),
+    updatedAt: new Date(),
+  };
+
+  describe("POST /deals", () => {
+    it("creates a deal owned by the current user when the contact is visible to them", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        contactOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/deals",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { title: "Big Deal", value: 1000, contactId: "ct1" },
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toMatchObject({
+        title: "Big Deal",
+        value: 1000,
+        stage: "OPEN",
+        closedAt: null,
+        contactId: "ct1",
+        ownerId: "sales-1",
+      });
+
+      await app.close();
+    });
+
+    it("ignores an ownerId passed in the body", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        contactOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/deals",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: {
+          title: "Big Deal",
+          value: 1000,
+          contactId: "ct1",
+          ownerId: "sales-2",
+        },
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toMatchObject({
+        title: "Big Deal",
+        ownerId: "sales-1",
+      });
+
+      await app.close();
+    });
+
+    it("returns 404 when the contact does not exist", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/deals",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { title: "Big Deal", value: 1000, contactId: "unknown" },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 404 when a sales rep names a contact they don't own", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        contactOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/deals",
+        cookies: { [cookies.sales2.name]: cookies.sales2.value },
+        payload: { title: "Big Deal", value: 1000, contactId: "ct1" },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("allows a manager to attach a deal to any contact", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        contactOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/deals",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+        payload: { title: "Big Deal", value: 1000, contactId: "ct1" },
+      });
+
+      expect(response.statusCode).toBe(201);
+      expect(response.json()).toMatchObject({
+        title: "Big Deal",
+        ownerId: "manager-1",
+      });
+
+      await app.close();
+    });
+
+    it("sets closedAt immediately when created directly as WON", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        contactOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/deals",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: {
+          title: "Big Deal",
+          value: 1000,
+          contactId: "ct1",
+          stage: "WON",
+        },
+      });
+
+      expect(response.statusCode).toBe(201);
+      const body = response.json<DealRecord>();
+      expect(body.stage).toBe("WON");
+      expect(body.closedAt).not.toBeNull();
+
+      await app.close();
+    });
+
+    it("returns 403 for an admin", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        contactOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/deals",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+        payload: { title: "Big Deal", value: 1000, contactId: "ct1" },
+      });
+
+      expect(response.statusCode).toBe(403);
+
+      await app.close();
+    });
+
+    it("returns 401 without a session", async () => {
+      const { app } = await buildUsersAndCookies([contactOwnedBySales1]);
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/deals",
+        payload: { title: "Big Deal", value: 1000, contactId: "ct1" },
+      });
+
+      expect(response.statusCode).toBe(401);
+
+      await app.close();
+    });
+  });
+
+  describe("GET /deals", () => {
+    const contactOwnedBySales2: ContactRecord = {
+      id: "ct2",
+      name: "Joe",
+      email: null,
+      phone: null,
+      title: null,
+      notes: null,
+      companyId: "c2",
+      ownerId: "sales-2",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    function buildDeals(): DealRecord[] {
+      return [
+        {
+          id: "d1",
+          title: "Deal One",
+          value: 100,
+          stage: "OPEN",
+          contactId: "ct1",
+          ownerId: "sales-1",
+          notes: null,
+          closedAt: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+        {
+          id: "d2",
+          title: "Deal Two",
+          value: 200,
+          stage: "OPEN",
+          contactId: "ct2",
+          ownerId: "sales-2",
+          notes: null,
+          closedAt: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+    }
+
+    it("returns every deal for a manager with no filter", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1, contactOwnedBySales2],
+        buildDeals(),
+      );
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/deals",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json<DealRecord[]>().map((d) => d.id)).toEqual([
+        "d1",
+        "d2",
+      ]);
+
+      await app.close();
+    });
+
+    it("returns only the current user's deals for a sales rep with no filter", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1, contactOwnedBySales2],
+        buildDeals(),
+      );
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/deals",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json<DealRecord[]>().map((d) => d.id)).toEqual(["d1"]);
+
+      await app.close();
+    });
+
+    it("filters by contactId for a manager", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1, contactOwnedBySales2],
+        buildDeals(),
+      );
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/deals?contactId=ct2",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json<DealRecord[]>().map((d) => d.id)).toEqual(["d2"]);
+
+      await app.close();
+    });
+
+    it("filters by contactId for a sales rep, bounded by ownership", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1, contactOwnedBySales2],
+        buildDeals(),
+      );
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/deals?contactId=ct2",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json<DealRecord[]>()).toEqual([]);
+
+      await app.close();
+    });
+  });
+
+  describe("GET /deals/:id", () => {
+    const deal: DealRecord = {
+      id: "d1",
+      title: "Deal One",
+      value: 100,
+      stage: "OPEN",
+      contactId: "ct1",
+      ownerId: "sales-1",
+      notes: null,
+      closedAt: null,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    it("returns 404 for a sales rep requesting another owner's deal", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1],
+        [deal],
+      );
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/deals/d1",
+        cookies: { [cookies.sales2.name]: cookies.sales2.value },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 404 for an unknown id", async () => {
+      const { app, cookies } = await buildUsersAndCookies([
+        contactOwnedBySales1,
+      ]);
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/deals/unknown",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns the deal for its owner", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1],
+        [deal],
+      );
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/deals/d1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({ id: "d1", title: "Deal One" });
+
+      await app.close();
+    });
+  });
+
+  describe("PATCH /deals/:id", () => {
+    function buildOpenDeal(): DealRecord {
+      return {
+        id: "d1",
+        title: "Deal One",
+        value: 100,
+        stage: "OPEN",
+        contactId: "ct1",
+        ownerId: "sales-1",
+        notes: null,
+        closedAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+    }
+
+    it("updates the deal when the sales rep owns it", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1],
+        [buildOpenDeal()],
+      );
+
+      const response = await app.inject({
+        method: "PATCH",
+        url: "/deals/d1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { title: "Bigger Deal" },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json()).toMatchObject({
+        id: "d1",
+        title: "Bigger Deal",
+      });
+
+      await app.close();
+    });
+
+    it("returns 404 for a sales rep who does not own the deal", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1],
+        [buildOpenDeal()],
+      );
+
+      const response = await app.inject({
+        method: "PATCH",
+        url: "/deals/d1",
+        cookies: { [cookies.sales2.name]: cookies.sales2.value },
+        payload: { title: "Nope" },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 400 for an empty body", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1],
+        [buildOpenDeal()],
+      );
+
+      const response = await app.inject({
+        method: "PATCH",
+        url: "/deals/d1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: {},
+      });
+
+      expect(response.statusCode).toBe(400);
+
+      await app.close();
+    });
+
+    it("sets closedAt when the stage moves from OPEN to WON", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1],
+        [buildOpenDeal()],
+      );
+
+      const response = await app.inject({
+        method: "PATCH",
+        url: "/deals/d1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { stage: "WON" },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = response.json<DealRecord>();
+      expect(body.stage).toBe("WON");
+      expect(body.closedAt).not.toBeNull();
+
+      await app.close();
+    });
+
+    it("clears closedAt when the stage moves back to OPEN", async () => {
+      const closedDeal = {
+        ...buildOpenDeal(),
+        stage: "WON" as const,
+        closedAt: new Date(),
+      };
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1],
+        [closedDeal],
+      );
+
+      const response = await app.inject({
+        method: "PATCH",
+        url: "/deals/d1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { stage: "OPEN" },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = response.json<DealRecord>();
+      expect(body.stage).toBe("OPEN");
+      expect(body.closedAt).toBeNull();
 
       await app.close();
     });
