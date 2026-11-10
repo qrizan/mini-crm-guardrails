@@ -55,12 +55,15 @@ describe("createDealForUser", () => {
   it("sets ownerId, defaults stage to OPEN, and leaves closedAt null when the contact is visible", async () => {
     const findContactById = vi.fn().mockResolvedValue(contact);
     const createDeal = vi.fn().mockResolvedValue(deal);
+    const createAuditLogEntry = vi.fn();
 
-    const result = await createDealForUser(findContactById, createDeal, sales, {
-      title: "Big Deal",
-      value: 1000,
-      contactId: "ct1",
-    });
+    const result = await createDealForUser(
+      findContactById,
+      createDeal,
+      createAuditLogEntry,
+      sales,
+      { title: "Big Deal", value: 1000, contactId: "ct1" },
+    );
 
     expect(result).toEqual(deal);
     expect(createDeal).toHaveBeenCalledWith({
@@ -73,42 +76,72 @@ describe("createDealForUser", () => {
     });
   });
 
+  it("records an audit log entry for the created deal", async () => {
+    const findContactById = vi.fn().mockResolvedValue(contact);
+    const createDeal = vi.fn().mockResolvedValue(deal);
+    const createAuditLogEntry = vi.fn();
+
+    await createDealForUser(
+      findContactById,
+      createDeal,
+      createAuditLogEntry,
+      sales,
+      { title: "Big Deal", value: 1000, contactId: "ct1" },
+    );
+
+    expect(createAuditLogEntry).toHaveBeenCalledWith({
+      actorId: "sales-1",
+      action: "CREATE",
+      entityType: "DEAL",
+      entityId: "d1",
+    });
+  });
+
   it("returns null without creating when the contact does not exist", async () => {
     const findContactById = vi.fn().mockResolvedValue(null);
     const createDeal = vi.fn();
+    const createAuditLogEntry = vi.fn();
 
-    const result = await createDealForUser(findContactById, createDeal, sales, {
-      title: "Big Deal",
-      value: 1000,
-      contactId: "unknown",
-    });
+    const result = await createDealForUser(
+      findContactById,
+      createDeal,
+      createAuditLogEntry,
+      sales,
+      { title: "Big Deal", value: 1000, contactId: "unknown" },
+    );
 
     expect(result).toBeNull();
     expect(createDeal).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 
   it("returns null without creating when a sales rep names a contact they don't own", async () => {
     const findContactById = vi.fn().mockResolvedValue(contact);
     const createDeal = vi.fn();
+    const createAuditLogEntry = vi.fn();
 
     const result = await createDealForUser(
       findContactById,
       createDeal,
+      createAuditLogEntry,
       otherSales,
       { title: "Big Deal", value: 1000, contactId: "ct1" },
     );
 
     expect(result).toBeNull();
     expect(createDeal).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 
   it("allows a manager to attach a deal to any contact", async () => {
     const findContactById = vi.fn().mockResolvedValue(contact);
     const createDeal = vi.fn().mockResolvedValue(deal);
+    const createAuditLogEntry = vi.fn();
 
     const result = await createDealForUser(
       findContactById,
       createDeal,
+      createAuditLogEntry,
       manager,
       { title: "Big Deal", value: 1000, contactId: "ct1" },
     );
@@ -127,13 +160,15 @@ describe("createDealForUser", () => {
   it("sets closedAt immediately when created directly as WON", async () => {
     const findContactById = vi.fn().mockResolvedValue(contact);
     const createDeal = vi.fn().mockResolvedValue(deal);
+    const createAuditLogEntry = vi.fn();
 
-    await createDealForUser(findContactById, createDeal, sales, {
-      title: "Big Deal",
-      value: 1000,
-      contactId: "ct1",
-      stage: "WON",
-    });
+    await createDealForUser(
+      findContactById,
+      createDeal,
+      createAuditLogEntry,
+      sales,
+      { title: "Big Deal", value: 1000, contactId: "ct1", stage: "WON" },
+    );
 
     expect(createDeal).toHaveBeenCalledTimes(1);
     const [input] = createDeal.mock.calls[0] as [CreateDealInput];
@@ -263,10 +298,12 @@ describe("updateDealForUser", () => {
     const findDealById = vi.fn().mockResolvedValue(deal);
     const updated = { ...deal, title: "Bigger Deal" };
     const updateDeal = vi.fn().mockResolvedValue(updated);
+    const createAuditLogEntry = vi.fn();
 
     const result = await updateDealForUser(
       findDealById,
       updateDeal,
+      createAuditLogEntry,
       sales,
       "d1",
       { title: "Bigger Deal" },
@@ -276,13 +313,37 @@ describe("updateDealForUser", () => {
     expect(updateDeal).toHaveBeenCalledWith("d1", { title: "Bigger Deal" });
   });
 
+  it("records an audit log entry for the updated deal", async () => {
+    const findDealById = vi.fn().mockResolvedValue(deal);
+    const updateDeal = vi.fn().mockResolvedValue(deal);
+    const createAuditLogEntry = vi.fn();
+
+    await updateDealForUser(
+      findDealById,
+      updateDeal,
+      createAuditLogEntry,
+      sales,
+      "d1",
+      { title: "Bigger Deal" },
+    );
+
+    expect(createAuditLogEntry).toHaveBeenCalledWith({
+      actorId: "sales-1",
+      action: "UPDATE",
+      entityType: "DEAL",
+      entityId: "d1",
+    });
+  });
+
   it("returns null and does not call updateDeal for a sales rep who does not own it", async () => {
     const findDealById = vi.fn().mockResolvedValue(deal);
     const updateDeal = vi.fn();
+    const createAuditLogEntry = vi.fn();
 
     const result = await updateDealForUser(
       findDealById,
       updateDeal,
+      createAuditLogEntry,
       otherSales,
       "d1",
       { title: "Nope" },
@@ -290,15 +351,18 @@ describe("updateDealForUser", () => {
 
     expect(result).toBeNull();
     expect(updateDeal).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 
   it("returns null when the deal does not exist", async () => {
     const findDealById = vi.fn().mockResolvedValue(null);
     const updateDeal = vi.fn();
+    const createAuditLogEntry = vi.fn();
 
     const result = await updateDealForUser(
       findDealById,
       updateDeal,
+      createAuditLogEntry,
       manager,
       "missing",
       { title: "Nope" },
@@ -306,15 +370,22 @@ describe("updateDealForUser", () => {
 
     expect(result).toBeNull();
     expect(updateDeal).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 
   it("sets closedAt when the stage moves from OPEN to WON", async () => {
     const findDealById = vi.fn().mockResolvedValue(deal);
     const updateDeal = vi.fn().mockResolvedValue({ ...deal, stage: "WON" });
+    const createAuditLogEntry = vi.fn();
 
-    await updateDealForUser(findDealById, updateDeal, sales, "d1", {
-      stage: "WON",
-    });
+    await updateDealForUser(
+      findDealById,
+      updateDeal,
+      createAuditLogEntry,
+      sales,
+      "d1",
+      { stage: "WON" },
+    );
 
     expect(updateDeal).toHaveBeenCalledTimes(1);
     const [id, patch] = updateDeal.mock.calls[0] as [string, UpdateDealInput];
@@ -329,10 +400,16 @@ describe("updateDealForUser", () => {
     const updateDeal = vi
       .fn()
       .mockResolvedValue({ ...closedDeal, stage: "OPEN", closedAt: null });
+    const createAuditLogEntry = vi.fn();
 
-    await updateDealForUser(findDealById, updateDeal, sales, "d1", {
-      stage: "OPEN",
-    });
+    await updateDealForUser(
+      findDealById,
+      updateDeal,
+      createAuditLogEntry,
+      sales,
+      "d1",
+      { stage: "OPEN" },
+    );
 
     expect(updateDeal).toHaveBeenCalledWith("d1", {
       stage: "OPEN",
@@ -344,10 +421,16 @@ describe("updateDealForUser", () => {
     const wonDeal = { ...deal, stage: "WON" as const, closedAt: new Date() };
     const findDealById = vi.fn().mockResolvedValue(wonDeal);
     const updateDeal = vi.fn().mockResolvedValue(wonDeal);
+    const createAuditLogEntry = vi.fn();
 
-    await updateDealForUser(findDealById, updateDeal, sales, "d1", {
-      stage: "WON",
-    });
+    await updateDealForUser(
+      findDealById,
+      updateDeal,
+      createAuditLogEntry,
+      sales,
+      "d1",
+      { stage: "WON" },
+    );
 
     expect(updateDeal).toHaveBeenCalledWith("d1", { stage: "WON" });
   });

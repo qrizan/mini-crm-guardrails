@@ -19,16 +19,28 @@ enum DealStage {
   LOST
 }
 
+enum AuditAction {
+  CREATE
+  UPDATE
+}
+
+enum AuditEntityType {
+  COMPANY
+  CONTACT
+  DEAL
+}
+
 model User {
-  id           String    @id @default(cuid())
-  email        String    @unique
-  passwordHash String
-  role         Role
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  companies    Company[]
-  contacts     Contact[]
-  deals        Deal[]
+  id              String          @id @default(cuid())
+  email           String          @unique
+  passwordHash    String
+  role            Role
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  companies       Company[]
+  contacts        Contact[]
+  deals           Deal[]
+  auditLogEntries AuditLogEntry[]
 }
 
 model Company {
@@ -80,4 +92,17 @@ model Deal {
 
   @@index([contactId])
   @@index([ownerId])
+}
+
+model AuditLogEntry {
+  id         String          @id @default(cuid())
+  actorId    String
+  actor      User            @relation(fields: [actorId], references: [id])
+  action     AuditAction
+  entityType AuditEntityType
+  entityId   String
+  createdAt  DateTime        @default(now())
+
+  @@index([actorId])
+  @@index([entityType, entityId])
 }

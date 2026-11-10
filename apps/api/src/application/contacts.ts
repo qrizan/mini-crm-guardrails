@@ -1,3 +1,4 @@
+import type { CreateAuditLogEntry } from "./auditLogEntry.ts";
 import { getCompanyForUser } from "./companies.ts";
 import type {
   ContactRecord,
@@ -22,6 +23,7 @@ import type { PublicUser } from "./user.ts";
 export async function createContactForUser(
   findCompanyById: FindCompanyById,
   createContact: CreateContact,
+  createAuditLogEntry: CreateAuditLogEntry,
   currentUser: PublicUser,
   input: Omit<CreateContactInput, "ownerId">,
 ): Promise<ContactRecord | null> {
@@ -33,7 +35,14 @@ export async function createContactForUser(
   if (!company) {
     return null;
   }
-  return createContact({ ...input, ownerId: currentUser.id });
+  const contact = await createContact({ ...input, ownerId: currentUser.id });
+  await createAuditLogEntry({
+    actorId: currentUser.id,
+    action: "CREATE",
+    entityType: "CONTACT",
+    entityId: contact.id,
+  });
+  return contact;
 }
 
 /**
@@ -75,6 +84,7 @@ export async function listContactsForUser(
 export async function updateContactForUser(
   findContactById: FindContactById,
   updateContact: UpdateContact,
+  createAuditLogEntry: CreateAuditLogEntry,
   currentUser: PublicUser,
   id: string,
   patch: UpdateContactInput,
@@ -83,5 +93,12 @@ export async function updateContactForUser(
   if (!existing) {
     return null;
   }
-  return updateContact(id, patch);
+  const contact = await updateContact(id, patch);
+  await createAuditLogEntry({
+    actorId: currentUser.id,
+    action: "UPDATE",
+    entityType: "CONTACT",
+    entityId: contact.id,
+  });
+  return contact;
 }

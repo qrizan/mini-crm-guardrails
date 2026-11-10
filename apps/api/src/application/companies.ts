@@ -1,3 +1,4 @@
+import type { CreateAuditLogEntry } from "./auditLogEntry.ts";
 import type {
   CompanyRecord,
   CreateCompany,
@@ -12,10 +13,18 @@ import type { PublicUser } from "./user.ts";
 
 export async function createCompanyForUser(
   createCompany: CreateCompany,
+  createAuditLogEntry: CreateAuditLogEntry,
   currentUser: PublicUser,
   input: Omit<CreateCompanyInput, "ownerId">,
 ): Promise<CompanyRecord> {
-  return createCompany({ ...input, ownerId: currentUser.id });
+  const company = await createCompany({ ...input, ownerId: currentUser.id });
+  await createAuditLogEntry({
+    actorId: currentUser.id,
+    action: "CREATE",
+    entityType: "COMPANY",
+    entityId: company.id,
+  });
+  return company;
 }
 
 /**
@@ -51,6 +60,7 @@ export async function listCompaniesForUser(
 export async function updateCompanyForUser(
   findCompanyById: FindCompanyById,
   updateCompany: UpdateCompany,
+  createAuditLogEntry: CreateAuditLogEntry,
   currentUser: PublicUser,
   id: string,
   patch: UpdateCompanyInput,
@@ -59,5 +69,12 @@ export async function updateCompanyForUser(
   if (!existing) {
     return null;
   }
-  return updateCompany(id, patch);
+  const company = await updateCompany(id, patch);
+  await createAuditLogEntry({
+    actorId: currentUser.id,
+    action: "UPDATE",
+    entityType: "COMPANY",
+    entityId: company.id,
+  });
+  return company;
 }
