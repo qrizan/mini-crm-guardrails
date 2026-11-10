@@ -32,12 +32,31 @@ const company: CompanyRecord = {
 describe("createCompanyForUser", () => {
   it("sets ownerId to the current user's id, ignoring any ownerId in the input", async () => {
     const createCompany = vi.fn().mockResolvedValue(company);
+    const createAuditLogEntry = vi.fn();
 
-    await createCompanyForUser(createCompany, sales, { name: "Acme" });
+    await createCompanyForUser(createCompany, createAuditLogEntry, sales, {
+      name: "Acme",
+    });
 
     expect(createCompany).toHaveBeenCalledWith({
       name: "Acme",
       ownerId: "sales-1",
+    });
+  });
+
+  it("records an audit log entry for the created company", async () => {
+    const createCompany = vi.fn().mockResolvedValue(company);
+    const createAuditLogEntry = vi.fn();
+
+    await createCompanyForUser(createCompany, createAuditLogEntry, sales, {
+      name: "Acme",
+    });
+
+    expect(createAuditLogEntry).toHaveBeenCalledWith({
+      actorId: "sales-1",
+      action: "CREATE",
+      entityType: "COMPANY",
+      entityId: "c1",
     });
   });
 });
@@ -117,10 +136,12 @@ describe("updateCompanyForUser", () => {
     const findCompanyById = vi.fn().mockResolvedValue(company);
     const updated = { ...company, name: "Acme Corp" };
     const updateCompany = vi.fn().mockResolvedValue(updated);
+    const createAuditLogEntry = vi.fn();
 
     const result = await updateCompanyForUser(
       findCompanyById,
       updateCompany,
+      createAuditLogEntry,
       sales,
       "c1",
       {
@@ -132,6 +153,28 @@ describe("updateCompanyForUser", () => {
     expect(updateCompany).toHaveBeenCalledWith("c1", { name: "Acme Corp" });
   });
 
+  it("records an audit log entry for the updated company", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+    const updateCompany = vi.fn().mockResolvedValue(company);
+    const createAuditLogEntry = vi.fn();
+
+    await updateCompanyForUser(
+      findCompanyById,
+      updateCompany,
+      createAuditLogEntry,
+      sales,
+      "c1",
+      { name: "Acme Corp" },
+    );
+
+    expect(createAuditLogEntry).toHaveBeenCalledWith({
+      actorId: "sales-1",
+      action: "UPDATE",
+      entityType: "COMPANY",
+      entityId: "c1",
+    });
+  });
+
   it("returns null and does not call updateCompany for a sales rep who does not own it", async () => {
     const otherSales: PublicUser = {
       id: "sales-2",
@@ -140,10 +183,12 @@ describe("updateCompanyForUser", () => {
     };
     const findCompanyById = vi.fn().mockResolvedValue(company);
     const updateCompany = vi.fn();
+    const createAuditLogEntry = vi.fn();
 
     const result = await updateCompanyForUser(
       findCompanyById,
       updateCompany,
+      createAuditLogEntry,
       otherSales,
       "c1",
       {
@@ -153,15 +198,18 @@ describe("updateCompanyForUser", () => {
 
     expect(result).toBeNull();
     expect(updateCompany).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 
   it("returns null when the company does not exist", async () => {
     const findCompanyById = vi.fn().mockResolvedValue(null);
     const updateCompany = vi.fn();
+    const createAuditLogEntry = vi.fn();
 
     const result = await updateCompanyForUser(
       findCompanyById,
       updateCompany,
+      createAuditLogEntry,
       manager,
       "missing",
       {
@@ -171,5 +219,6 @@ describe("updateCompanyForUser", () => {
 
     expect(result).toBeNull();
     expect(updateCompany).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 });

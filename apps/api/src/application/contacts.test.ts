@@ -52,10 +52,12 @@ describe("createContactForUser", () => {
   it("sets ownerId to the current user's id when the company is visible to them", async () => {
     const findCompanyById = vi.fn().mockResolvedValue(company);
     const createContact = vi.fn().mockResolvedValue(contact);
+    const createAuditLogEntry = vi.fn();
 
     const result = await createContactForUser(
       findCompanyById,
       createContact,
+      createAuditLogEntry,
       sales,
       { name: "Jane", companyId: "c1" },
     );
@@ -68,43 +70,72 @@ describe("createContactForUser", () => {
     });
   });
 
+  it("records an audit log entry for the created contact", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+    const createContact = vi.fn().mockResolvedValue(contact);
+    const createAuditLogEntry = vi.fn();
+
+    await createContactForUser(
+      findCompanyById,
+      createContact,
+      createAuditLogEntry,
+      sales,
+      { name: "Jane", companyId: "c1" },
+    );
+
+    expect(createAuditLogEntry).toHaveBeenCalledWith({
+      actorId: "sales-1",
+      action: "CREATE",
+      entityType: "CONTACT",
+      entityId: "ct1",
+    });
+  });
+
   it("returns null without creating when the company does not exist", async () => {
     const findCompanyById = vi.fn().mockResolvedValue(null);
     const createContact = vi.fn();
+    const createAuditLogEntry = vi.fn();
 
     const result = await createContactForUser(
       findCompanyById,
       createContact,
+      createAuditLogEntry,
       sales,
       { name: "Jane", companyId: "unknown" },
     );
 
     expect(result).toBeNull();
     expect(createContact).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 
   it("returns null without creating when a sales rep names a company they don't own", async () => {
     const findCompanyById = vi.fn().mockResolvedValue(company);
     const createContact = vi.fn();
+    const createAuditLogEntry = vi.fn();
 
     const result = await createContactForUser(
       findCompanyById,
       createContact,
+      createAuditLogEntry,
       otherSales,
       { name: "Jane", companyId: "c1" },
     );
 
     expect(result).toBeNull();
     expect(createContact).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 
   it("allows a manager to attach a contact to any company", async () => {
     const findCompanyById = vi.fn().mockResolvedValue(company);
     const createContact = vi.fn().mockResolvedValue(contact);
+    const createAuditLogEntry = vi.fn();
 
     const result = await createContactForUser(
       findCompanyById,
       createContact,
+      createAuditLogEntry,
       manager,
       { name: "Jane", companyId: "c1" },
     );
@@ -239,10 +270,12 @@ describe("updateContactForUser", () => {
     const findContactById = vi.fn().mockResolvedValue(contact);
     const updated = { ...contact, name: "Jane Doe" };
     const updateContact = vi.fn().mockResolvedValue(updated);
+    const createAuditLogEntry = vi.fn();
 
     const result = await updateContactForUser(
       findContactById,
       updateContact,
+      createAuditLogEntry,
       sales,
       "ct1",
       { name: "Jane Doe" },
@@ -252,13 +285,37 @@ describe("updateContactForUser", () => {
     expect(updateContact).toHaveBeenCalledWith("ct1", { name: "Jane Doe" });
   });
 
+  it("records an audit log entry for the updated contact", async () => {
+    const findContactById = vi.fn().mockResolvedValue(contact);
+    const updateContact = vi.fn().mockResolvedValue(contact);
+    const createAuditLogEntry = vi.fn();
+
+    await updateContactForUser(
+      findContactById,
+      updateContact,
+      createAuditLogEntry,
+      sales,
+      "ct1",
+      { name: "Jane Doe" },
+    );
+
+    expect(createAuditLogEntry).toHaveBeenCalledWith({
+      actorId: "sales-1",
+      action: "UPDATE",
+      entityType: "CONTACT",
+      entityId: "ct1",
+    });
+  });
+
   it("returns null and does not call updateContact for a sales rep who does not own it", async () => {
     const findContactById = vi.fn().mockResolvedValue(contact);
     const updateContact = vi.fn();
+    const createAuditLogEntry = vi.fn();
 
     const result = await updateContactForUser(
       findContactById,
       updateContact,
+      createAuditLogEntry,
       otherSales,
       "ct1",
       { name: "Nope" },
@@ -266,15 +323,18 @@ describe("updateContactForUser", () => {
 
     expect(result).toBeNull();
     expect(updateContact).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 
   it("returns null when the contact does not exist", async () => {
     const findContactById = vi.fn().mockResolvedValue(null);
     const updateContact = vi.fn();
+    const createAuditLogEntry = vi.fn();
 
     const result = await updateContactForUser(
       findContactById,
       updateContact,
+      createAuditLogEntry,
       manager,
       "missing",
       { name: "Nope" },
@@ -282,5 +342,6 @@ describe("updateContactForUser", () => {
 
     expect(result).toBeNull();
     expect(updateContact).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 });

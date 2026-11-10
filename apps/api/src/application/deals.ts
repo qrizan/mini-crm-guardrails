@@ -1,3 +1,4 @@
+import type { CreateAuditLogEntry } from "./auditLogEntry.ts";
 import { getContactForUser } from "./contacts.ts";
 import type {
   CreateDeal,
@@ -27,6 +28,7 @@ function closedAtForStage(stage: DealStage): Date | null {
 export async function createDealForUser(
   findContactById: FindContactById,
   createDeal: CreateDeal,
+  createAuditLogEntry: CreateAuditLogEntry,
   currentUser: PublicUser,
   input: Omit<CreateDealInput, "ownerId" | "closedAt">,
 ): Promise<DealRecord | null> {
@@ -39,12 +41,19 @@ export async function createDealForUser(
     return null;
   }
   const stage = input.stage ?? "OPEN";
-  return createDeal({
+  const deal = await createDeal({
     ...input,
     stage,
     ownerId: currentUser.id,
     closedAt: closedAtForStage(stage),
   });
+  await createAuditLogEntry({
+    actorId: currentUser.id,
+    action: "CREATE",
+    entityType: "DEAL",
+    entityId: deal.id,
+  });
+  return deal;
 }
 
 /**
@@ -91,6 +100,7 @@ export async function listDealsForUser(
 export async function updateDealForUser(
   findDealById: FindDealById,
   updateDeal: UpdateDeal,
+  createAuditLogEntry: CreateAuditLogEntry,
   currentUser: PublicUser,
   id: string,
   patch: Omit<UpdateDealInput, "closedAt">,
@@ -105,5 +115,12 @@ export async function updateDealForUser(
     fullPatch.closedAt = closedAtForStage(patch.stage);
   }
 
-  return updateDeal(id, fullPatch);
+  const deal = await updateDeal(id, fullPatch);
+  await createAuditLogEntry({
+    actorId: currentUser.id,
+    action: "UPDATE",
+    entityType: "DEAL",
+    entityId: deal.id,
+  });
+  return deal;
 }
