@@ -137,7 +137,7 @@ function buildTestApp(
           .filter((e) =>
             filter.entityId ? e.entityId === filter.entityId : true,
           )
-          .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+          .toReversed(),
       ),
   });
 }

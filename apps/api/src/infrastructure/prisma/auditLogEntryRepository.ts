@@ -16,6 +16,6 @@ export function createListAuditLogEntries(
   return (filter) =>
     prisma.auditLogEntry.findMany({
       where: filter,
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     });
 }
