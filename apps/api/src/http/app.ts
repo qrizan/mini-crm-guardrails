@@ -3,6 +3,11 @@ import fastifySession from "@fastify/session";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import packageJson from "../../package.json" with { type: "json" };
 import { authenticate } from "../application/authenticate.ts";
+import type {
+  AuditEntityType,
+  CreateAuditLogEntry,
+  ListAuditLogEntries,
+} from "../application/auditLogEntry.js";
 import {
   createCompanyForUser,
   getCompanyForUser,
@@ -91,6 +96,8 @@ export interface BuildAppOptions {
   listDealsByContact: ListDealsByContact;
   listDealsByContactAndOwner: ListDealsByContactAndOwner;
   updateDeal: UpdateDeal;
+  createAuditLogEntry: CreateAuditLogEntry;
+  listAuditLogEntries: ListAuditLogEntries;
   /**
    * Whether the session cookie carries the Secure attribute. Defaults to
    * false: no production target is decided yet (ADR-0004), and the local
@@ -202,6 +209,17 @@ const listDealsQuerySchema = {
   },
 } as const;
 
+const auditEntityTypeEnum = ["COMPANY", "CONTACT", "DEAL"] as const;
+
+const listAuditLogQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    entityType: { type: "string", enum: auditEntityTypeEnum },
+    entityId: { type: "string", minLength: 1 },
+  },
+} as const;
+
 export function buildApp(options: BuildAppOptions) {
   const app = Fastify();
 
@@ -283,6 +301,7 @@ export function buildApp(options: BuildAppOptions) {
     async (request, reply) => {
       const company = await createCompanyForUser(
         options.createCompany,
+        options.createAuditLogEntry,
         request.currentUser!,
         request.body,
       );
@@ -332,6 +351,7 @@ export function buildApp(options: BuildAppOptions) {
       const company = await updateCompanyForUser(
         options.findCompanyById,
         options.updateCompany,
+        options.createAuditLogEntry,
         request.currentUser!,
         request.params.id,
         request.body,
@@ -362,6 +382,7 @@ export function buildApp(options: BuildAppOptions) {
       const contact = await createContactForUser(
         options.findCompanyById,
         options.createContact,
+        options.createAuditLogEntry,
         request.currentUser!,
         request.body,
       );
@@ -426,6 +447,7 @@ export function buildApp(options: BuildAppOptions) {
       const contact = await updateContactForUser(
         options.findContactById,
         options.updateContact,
+        options.createAuditLogEntry,
         request.currentUser!,
         request.params.id,
         request.body,
@@ -455,6 +477,7 @@ export function buildApp(options: BuildAppOptions) {
       const deal = await createDealForUser(
         options.findContactById,
         options.createDeal,
+        options.createAuditLogEntry,
         request.currentUser!,
         request.body,
       );
@@ -518,6 +541,7 @@ export function buildApp(options: BuildAppOptions) {
       const deal = await updateDealForUser(
         options.findDealById,
         options.updateDeal,
+        options.createAuditLogEntry,
         request.currentUser!,
         request.params.id,
         request.body,
@@ -526,6 +550,21 @@ export function buildApp(options: BuildAppOptions) {
         return reply.code(404).send({ error: "not found" });
       }
       return reply.send(deal);
+    },
+  );
+
+  app.get<{ Querystring: { entityType?: AuditEntityType; entityId?: string } }>(
+    "/audit-log",
+    {
+      preHandler: app.requireRole("ADMIN"),
+      schema: { querystring: listAuditLogQuerySchema },
+    },
+    async (request, reply) => {
+      const entries = await options.listAuditLogEntries({
+        entityType: request.query.entityType,
+        entityId: request.query.entityId,
+      });
+      return reply.send(entries);
     },
   );
 
