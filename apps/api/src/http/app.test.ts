@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import packageJson from "../../package.json" with { type: "json" };
 import { hashPassword } from "../domain/password.js";
+import type { AuditLogEntryRecord } from "../application/auditLogEntry.js";
 import type { CompanyRecord } from "../application/company.js";
 import type { ContactRecord } from "../application/contact.js";
 import type { DealRecord } from "../application/deal.js";
@@ -15,6 +16,7 @@ function buildTestApp(
   companies: CompanyRecord[] = [],
   contacts: ContactRecord[] = [],
   deals: DealRecord[] = [],
+  auditLog: AuditLogEntryRecord[] = [],
 ) {
   return buildApp({
     sessionSecret: SESSION_SECRET,
@@ -114,6 +116,29 @@ function buildTestApp(
       Object.assign(deal, patch, { updatedAt: new Date() });
       return Promise.resolve(deal);
     },
+    createAuditLogEntry: (input) => {
+      const entry: AuditLogEntryRecord = {
+        id: randomUUID(),
+        actorId: input.actorId,
+        action: input.action,
+        entityType: input.entityType,
+        entityId: input.entityId,
+        createdAt: new Date(),
+      };
+      auditLog.push(entry);
+      return Promise.resolve(entry);
+    },
+    listAuditLogEntries: (filter) =>
+      Promise.resolve(
+        auditLog
+          .filter((e) =>
+            filter.entityType ? e.entityType === filter.entityType : true,
+          )
+          .filter((e) =>
+            filter.entityId ? e.entityId === filter.entityId : true,
+          )
+          .toSorted((a, b) => b.createdAt.getTime() - a.createdAt.getTime()),
+      ),
   });
 }
 
@@ -1687,6 +1712,170 @@ describe("/deals", () => {
       const body = response.json<DealRecord>();
       expect(body.stage).toBe("OPEN");
       expect(body.closedAt).toBeNull();
+
+      await app.close();
+    });
+  });
+});
+
+describe("/audit-log", () => {
+  const PASSWORD = "correct horse battery staple";
+
+  async function buildUsersAndCookies() {
+    const passwordHash = await hashPassword(PASSWORD);
+    const users: UserRecord[] = [
+      {
+        id: "manager-1",
+        email: "manager@example.com",
+        passwordHash,
+        role: "MANAGER",
+      },
+      {
+        id: "sales-1",
+        email: "sales1@example.com",
+        passwordHash,
+        role: "SALES",
+      },
+      {
+        id: "admin-1",
+        email: "admin@example.com",
+        passwordHash,
+        role: "ADMIN",
+      },
+    ];
+    const app = buildTestApp(users);
+    const cookies = {
+      manager: await loginAndGetCookie(app, "manager@example.com", PASSWORD),
+      sales1: await loginAndGetCookie(app, "sales1@example.com", PASSWORD),
+      admin: await loginAndGetCookie(app, "admin@example.com", PASSWORD),
+    };
+    return { app, cookies };
+  }
+
+  describe("GET /audit-log", () => {
+    it("records an entry when a company is created, visible to an admin", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      await app.inject({
+        method: "POST",
+        url: "/companies",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { name: "Acme" },
+      });
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/audit-log",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const entries = response.json<AuditLogEntryRecord[]>();
+      expect(entries).toHaveLength(1);
+      expect(entries[0]).toMatchObject({
+        actorId: "sales-1",
+        action: "CREATE",
+        entityType: "COMPANY",
+      });
+
+      await app.close();
+    });
+
+    it("records a second entry when that company is then updated", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const created = await app.inject({
+        method: "POST",
+        url: "/companies",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { name: "Acme" },
+      });
+      const companyId = created.json<CompanyRecord>().id;
+
+      await app.inject({
+        method: "PATCH",
+        url: `/companies/${companyId}`,
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { name: "Acme Corp" },
+      });
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/audit-log",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+      });
+
+      const entries = response.json<AuditLogEntryRecord[]>();
+      expect(entries.map((e) => e.action)).toEqual(["UPDATE", "CREATE"]);
+      expect(entries.every((e) => e.entityId === companyId)).toBe(true);
+
+      await app.close();
+    });
+
+    it("filters by entityType", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const company = await app.inject({
+        method: "POST",
+        url: "/companies",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { name: "Acme" },
+      });
+      const companyId = company.json<CompanyRecord>().id;
+      await app.inject({
+        method: "POST",
+        url: "/contacts",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: { name: "Jane", companyId },
+      });
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/audit-log?entityType=CONTACT",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+      });
+
+      const entries = response.json<AuditLogEntryRecord[]>();
+      expect(entries).toHaveLength(1);
+      expect(entries[0]).toMatchObject({ entityType: "CONTACT" });
+
+      await app.close();
+    });
+
+    it("returns 403 for a manager", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/audit-log",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+      });
+
+      expect(response.statusCode).toBe(403);
+
+      await app.close();
+    });
+
+    it("returns 403 for a sales rep", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/audit-log",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(403);
+
+      await app.close();
+    });
+
+    it("returns 401 without a session", async () => {
+      const { app } = await buildUsersAndCookies();
+
+      const response = await app.inject({ method: "GET", url: "/audit-log" });
+
+      expect(response.statusCode).toBe(401);
 
       await app.close();
     });
