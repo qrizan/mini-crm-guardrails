@@ -17,6 +17,15 @@ import {
   createListContactsByOwner,
   createUpdateContact,
 } from "./infrastructure/prisma/contactRepository.ts";
+import {
+  createCreateDeal,
+  createFindDealById,
+  createListAllDeals,
+  createListDealsByContact,
+  createListDealsByContactAndOwner,
+  createListDealsByOwner,
+  createUpdateDeal,
+} from "./infrastructure/prisma/dealRepository.ts";
 import { createPrismaClient } from "./infrastructure/prisma/client.ts";
 import {
   createFindUserByEmail,
@@ -47,6 +56,13 @@ const app = buildApp({
   listContactsByCompany: createListContactsByCompany(prisma),
   listContactsByCompanyAndOwner: createListContactsByCompanyAndOwner(prisma),
   updateContact: createUpdateContact(prisma),
+  createDeal: createCreateDeal(prisma),
+  findDealById: createFindDealById(prisma),
+  listAllDeals: createListAllDeals(prisma),
+  listDealsByOwner: createListDealsByOwner(prisma),
+  listDealsByContact: createListDealsByContact(prisma),
+  listDealsByContactAndOwner: createListDealsByContactAndOwner(prisma),
+  updateDeal: createUpdateDeal(prisma),
 });
 
 try {

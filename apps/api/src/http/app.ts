@@ -32,6 +32,22 @@ import type {
   UpdateContact,
 } from "../application/contact.js";
 import { resolveCurrentUser } from "../application/currentUser.ts";
+import {
+  createDealForUser,
+  getDealForUser,
+  listDealsForUser,
+  updateDealForUser,
+} from "../application/deals.ts";
+import type {
+  CreateDeal,
+  DealStage,
+  FindDealById,
+  ListAllDeals,
+  ListDealsByContact,
+  ListDealsByContactAndOwner,
+  ListDealsByOwner,
+  UpdateDeal,
+} from "../application/deal.js";
 import type {
   FindUserByEmail,
   FindUserById,
@@ -68,6 +84,13 @@ export interface BuildAppOptions {
   listContactsByCompany: ListContactsByCompany;
   listContactsByCompanyAndOwner: ListContactsByCompanyAndOwner;
   updateContact: UpdateContact;
+  createDeal: CreateDeal;
+  findDealById: FindDealById;
+  listAllDeals: ListAllDeals;
+  listDealsByOwner: ListDealsByOwner;
+  listDealsByContact: ListDealsByContact;
+  listDealsByContactAndOwner: ListDealsByContactAndOwner;
+  updateDeal: UpdateDeal;
   /**
    * Whether the session cookie carries the Secure attribute. Defaults to
    * false: no production target is decided yet (ADR-0004), and the local
@@ -141,6 +164,41 @@ const listContactsQuerySchema = {
   additionalProperties: false,
   properties: {
     companyId: { type: "string", minLength: 1 },
+  },
+} as const;
+
+const dealStageEnum = ["OPEN", "WON", "LOST"] as const;
+
+const createDealBodySchema = {
+  type: "object",
+  required: ["title", "value", "contactId"],
+  additionalProperties: false,
+  properties: {
+    title: { type: "string", minLength: 1 },
+    value: { type: "number" },
+    contactId: { type: "string", minLength: 1 },
+    stage: { type: "string", enum: dealStageEnum },
+    notes: { type: "string" },
+  },
+} as const;
+
+const updateDealBodySchema = {
+  type: "object",
+  minProperties: 1,
+  additionalProperties: false,
+  properties: {
+    title: { type: "string", minLength: 1 },
+    value: { type: "number" },
+    stage: { type: "string", enum: dealStageEnum },
+    notes: { type: "string" },
+  },
+} as const;
+
+const listDealsQuerySchema = {
+  type: "object",
+  additionalProperties: false,
+  properties: {
+    contactId: { type: "string", minLength: 1 },
   },
 } as const;
 
@@ -376,6 +434,98 @@ export function buildApp(options: BuildAppOptions) {
         return reply.code(404).send({ error: "not found" });
       }
       return reply.send(contact);
+    },
+  );
+
+  app.post<{
+    Body: {
+      title: string;
+      value: number;
+      contactId: string;
+      stage?: DealStage;
+      notes?: string;
+    };
+  }>(
+    "/deals",
+    {
+      preHandler: app.requireRole("MANAGER", "SALES"),
+      schema: { body: createDealBodySchema },
+    },
+    async (request, reply) => {
+      const deal = await createDealForUser(
+        options.findContactById,
+        options.createDeal,
+        request.currentUser!,
+        request.body,
+      );
+      if (!deal) {
+        return reply.code(404).send({ error: "not found" });
+      }
+      return reply.code(201).send(deal);
+    },
+  );
+
+  app.get<{ Querystring: { contactId?: string } }>(
+    "/deals",
+    {
+      preHandler: app.requireRole("MANAGER", "SALES"),
+      schema: { querystring: listDealsQuerySchema },
+    },
+    async (request, reply) => {
+      const deals = await listDealsForUser(
+        options.listAllDeals,
+        options.listDealsByOwner,
+        options.listDealsByContact,
+        options.listDealsByContactAndOwner,
+        request.currentUser!,
+        request.query.contactId,
+      );
+      return reply.send(deals);
+    },
+  );
+
+  app.get<{ Params: { id: string } }>(
+    "/deals/:id",
+    { preHandler: app.requireRole("MANAGER", "SALES") },
+    async (request, reply) => {
+      const deal = await getDealForUser(
+        options.findDealById,
+        request.currentUser!,
+        request.params.id,
+      );
+      if (!deal) {
+        return reply.code(404).send({ error: "not found" });
+      }
+      return reply.send(deal);
+    },
+  );
+
+  app.patch<{
+    Params: { id: string };
+    Body: {
+      title?: string;
+      value?: number;
+      stage?: DealStage;
+      notes?: string;
+    };
+  }>(
+    "/deals/:id",
+    {
+      preHandler: app.requireRole("MANAGER", "SALES"),
+      schema: { body: updateDealBodySchema },
+    },
+    async (request, reply) => {
+      const deal = await updateDealForUser(
+        options.findDealById,
+        options.updateDeal,
+        request.currentUser!,
+        request.params.id,
+        request.body,
+      );
+      if (!deal) {
+        return reply.code(404).send({ error: "not found" });
+      }
+      return reply.send(deal);
     },
   );
 
