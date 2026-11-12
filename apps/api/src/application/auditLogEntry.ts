@@ -1,5 +1,5 @@
 export type AuditAction = "CREATE" | "UPDATE";
-export type AuditEntityType = "COMPANY" | "CONTACT" | "DEAL";
+export type AuditEntityType = "COMPANY" | "CONTACT" | "DEAL" | "USER";
 
 export interface AuditLogEntryRecord {
   id: string;
