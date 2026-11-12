@@ -28,6 +28,7 @@ enum AuditEntityType {
   COMPANY
   CONTACT
   DEAL
+  USER
 }
 
 model User {
