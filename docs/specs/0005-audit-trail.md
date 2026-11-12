@@ -13,7 +13,7 @@ AuditLogEntry
   id         string, generated
   actorId    string, required — references User.id; who performed the action
   action     "CREATE" | "UPDATE", required
-  entityType "COMPANY" | "CONTACT" | "DEAL", required
+  entityType "COMPANY" | "CONTACT" | "DEAL" | "USER", required
   entityId   string, required — id of the affected row
   createdAt  timestamp
 ```
@@ -25,7 +25,7 @@ AuditLogEntry
 
 ## What gets logged
 
-Every successful call to `createCompanyForUser`, `updateCompanyForUser`, `createContactForUser`, `updateContactForUser`, `createDealForUser`, or `updateDealForUser` writes exactly one `AuditLogEntry`:
+Every successful call to `createCompanyForUser`, `updateCompanyForUser`, `createContactForUser`, `updateContactForUser`, `createDealForUser`, or `updateDealForUser` writes exactly one `AuditLogEntry`. `docs/specs/0006-user-management.md` later extends this list with `POST /users` and `PATCH /users/:id` (`entityType: "USER"`), following the same rules below:
 
 - `actorId` is always `currentUser.id` — the person who made the request, not the affected record's `ownerId`. A Manager updating a Sales rep's company is logged under the Manager's id.
 - Logged only on success. A use-case that returns `null` (unauthorized, or the company/contact it depends on isn't visible to the current user) writes no entry — there is no mutation to log.
