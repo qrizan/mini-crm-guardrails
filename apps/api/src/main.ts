@@ -32,8 +32,11 @@ import {
 } from "./infrastructure/prisma/auditLogEntryRepository.ts";
 import { createPrismaClient } from "./infrastructure/prisma/client.ts";
 import {
+  createCreateUser,
   createFindUserByEmail,
   createFindUserById,
+  createListAllUsers,
+  createUpdateUserRole,
 } from "./infrastructure/prisma/userRepository.ts";
 import { buildApp } from "./http/app.ts";
 
@@ -48,6 +51,9 @@ const app = buildApp({
   sessionSecret: appConfig.sessionSecret,
   findUserByEmail: createFindUserByEmail(prisma),
   findUserById: createFindUserById(prisma),
+  createUser: createCreateUser(prisma),
+  listAllUsers: createListAllUsers(prisma),
+  updateUserRole: createUpdateUserRole(prisma),
   createCompany: createCreateCompany(prisma),
   findCompanyById: createFindCompanyById(prisma),
   listAllCompanies: createListAllCompanies(prisma),

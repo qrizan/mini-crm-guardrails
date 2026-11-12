@@ -24,6 +24,23 @@ function buildTestApp(
       Promise.resolve(users.find((u) => u.email === email) ?? null),
     findUserById: (id) =>
       Promise.resolve(users.find((u) => u.id === id) ?? null),
+    createUser: (input) => {
+      const user: UserRecord = {
+        id: randomUUID(),
+        email: input.email,
+        passwordHash: input.passwordHash,
+        role: input.role,
+      };
+      users.push(user);
+      return Promise.resolve(user);
+    },
+    listAllUsers: () => Promise.resolve(users),
+    updateUserRole: (id, role) => {
+      const user = users.find((u) => u.id === id);
+      if (!user) throw new Error(`no such user: ${id}`);
+      user.role = role;
+      return Promise.resolve(user);
+    },
     createCompany: (input) => {
       const company: CompanyRecord = {
         id: randomUUID(),
@@ -1876,6 +1893,345 @@ describe("/audit-log", () => {
       const response = await app.inject({ method: "GET", url: "/audit-log" });
 
       expect(response.statusCode).toBe(401);
+
+      await app.close();
+    });
+  });
+});
+
+describe("/users", () => {
+  const PASSWORD = "correct horse battery staple";
+
+  async function buildUsersAndCookies() {
+    const passwordHash = await hashPassword(PASSWORD);
+    const users: UserRecord[] = [
+      {
+        id: "admin-1",
+        email: "admin@example.com",
+        passwordHash,
+        role: "ADMIN",
+      },
+      {
+        id: "manager-1",
+        email: "manager@example.com",
+        passwordHash,
+        role: "MANAGER",
+      },
+      {
+        id: "sales-1",
+        email: "sales1@example.com",
+        passwordHash,
+        role: "SALES",
+      },
+    ];
+    const app = buildTestApp(users);
+    const cookies = {
+      admin: await loginAndGetCookie(app, "admin@example.com", PASSWORD),
+      manager: await loginAndGetCookie(app, "manager@example.com", PASSWORD),
+      sales1: await loginAndGetCookie(app, "sales1@example.com", PASSWORD),
+    };
+    return { app, cookies, users };
+  }
+
+  describe("POST /users", () => {
+    it("creates a user and returns its public shape", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/users",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+        payload: {
+          email: "newsales@example.com",
+          password: "whatever123",
+          role: "SALES",
+        },
+      });
+
+      expect(response.statusCode).toBe(201);
+      const body = response.json<UserRecord>();
+      expect(body).toMatchObject({
+        email: "newsales@example.com",
+        role: "SALES",
+      });
+      expect(body).not.toHaveProperty("passwordHash");
+
+      await app.close();
+    });
+
+    it("records an audit log entry for the created user", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const created = await app.inject({
+        method: "POST",
+        url: "/users",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+        payload: {
+          email: "newsales@example.com",
+          password: "whatever123",
+          role: "SALES",
+        },
+      });
+      const userId = created.json<UserRecord>().id;
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/audit-log?entityType=USER",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+      });
+
+      const entries = response.json<AuditLogEntryRecord[]>();
+      expect(entries).toHaveLength(1);
+      expect(entries[0]).toMatchObject({
+        actorId: "admin-1",
+        action: "CREATE",
+        entityType: "USER",
+        entityId: userId,
+      });
+
+      await app.close();
+    });
+
+    it("returns 409 when the email is already taken", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/users",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+        payload: {
+          email: "sales1@example.com",
+          password: "whatever123",
+          role: "SALES",
+        },
+      });
+
+      expect(response.statusCode).toBe(409);
+
+      await app.close();
+    });
+
+    it("returns 403 for a manager", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/users",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+        payload: {
+          email: "newsales@example.com",
+          password: "whatever123",
+          role: "SALES",
+        },
+      });
+
+      expect(response.statusCode).toBe(403);
+
+      await app.close();
+    });
+
+    it("returns 403 for a sales rep", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/users",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+        payload: {
+          email: "newsales@example.com",
+          password: "whatever123",
+          role: "SALES",
+        },
+      });
+
+      expect(response.statusCode).toBe(403);
+
+      await app.close();
+    });
+
+    it("returns 401 without a session", async () => {
+      const { app } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "POST",
+        url: "/users",
+        payload: {
+          email: "newsales@example.com",
+          password: "whatever123",
+          role: "SALES",
+        },
+      });
+
+      expect(response.statusCode).toBe(401);
+
+      await app.close();
+    });
+  });
+
+  describe("GET /users", () => {
+    it("lists every user in its public shape", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/users",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      const body = response.json<UserRecord[]>();
+      expect(body).toHaveLength(3);
+      expect(body.every((u) => !("passwordHash" in u))).toBe(true);
+
+      await app.close();
+    });
+
+    it("returns 403 for a sales rep", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/users",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(403);
+
+      await app.close();
+    });
+  });
+
+  describe("GET /users/:id", () => {
+    it("returns the user's public shape", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/users/sales-1",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json<UserRecord>()).toMatchObject({
+        id: "sales-1",
+        email: "sales1@example.com",
+        role: "SALES",
+      });
+
+      await app.close();
+    });
+
+    it("returns 404 when the user does not exist", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/users/unknown",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+  });
+
+  describe("PATCH /users/:id", () => {
+    it("updates the role and returns the updated public shape", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "PATCH",
+        url: "/users/sales-1",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+        payload: { role: "MANAGER" },
+      });
+
+      expect(response.statusCode).toBe(200);
+      expect(response.json<UserRecord>()).toMatchObject({
+        id: "sales-1",
+        role: "MANAGER",
+      });
+
+      await app.close();
+    });
+
+    it("records an audit log entry when the role changes", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      await app.inject({
+        method: "PATCH",
+        url: "/users/sales-1",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+        payload: { role: "MANAGER" },
+      });
+
+      const response = await app.inject({
+        method: "GET",
+        url: "/audit-log?entityType=USER",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+      });
+
+      const entries = response.json<AuditLogEntryRecord[]>();
+      expect(entries).toHaveLength(1);
+      expect(entries[0]).toMatchObject({
+        actorId: "admin-1",
+        action: "UPDATE",
+        entityType: "USER",
+        entityId: "sales-1",
+      });
+
+      await app.close();
+    });
+
+    it("returns 400 and does not log when the admin targets their own id", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "PATCH",
+        url: "/users/admin-1",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+        payload: { role: "SALES" },
+      });
+
+      expect(response.statusCode).toBe(400);
+
+      const auditResponse = await app.inject({
+        method: "GET",
+        url: "/audit-log?entityType=USER",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+      });
+      expect(auditResponse.json<AuditLogEntryRecord[]>()).toHaveLength(0);
+
+      await app.close();
+    });
+
+    it("returns 404 when the target user does not exist", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "PATCH",
+        url: "/users/unknown",
+        cookies: { [cookies.admin.name]: cookies.admin.value },
+        payload: { role: "MANAGER" },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 403 for a manager", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "PATCH",
+        url: "/users/sales-1",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+        payload: { role: "ADMIN" },
+      });
+
+      expect(response.statusCode).toBe(403);
 
       await app.close();
     });

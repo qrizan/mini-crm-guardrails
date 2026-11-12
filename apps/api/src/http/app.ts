@@ -54,10 +54,19 @@ import type {
   UpdateDeal,
 } from "../application/deal.js";
 import type {
+  CreateUser,
   FindUserByEmail,
   FindUserById,
+  ListAllUsers,
   PublicUser,
+  UpdateUserRole,
 } from "../application/user.js";
+import {
+  createUserByAdmin,
+  getUser,
+  listUsers,
+  updateUserRoleByAdmin,
+} from "../application/users.ts";
 
 declare module "fastify" {
   interface FastifyRequest {
@@ -77,6 +86,9 @@ export interface BuildAppOptions {
   sessionSecret: string;
   findUserByEmail: FindUserByEmail;
   findUserById: FindUserById;
+  createUser: CreateUser;
+  listAllUsers: ListAllUsers;
+  updateUserRole: UpdateUserRole;
   createCompany: CreateCompany;
   findCompanyById: FindCompanyById;
   listAllCompanies: ListAllCompanies;
@@ -209,7 +221,29 @@ const listDealsQuerySchema = {
   },
 } as const;
 
-const auditEntityTypeEnum = ["COMPANY", "CONTACT", "DEAL"] as const;
+const roleEnum = ["ADMIN", "MANAGER", "SALES"] as const;
+
+const createUserBodySchema = {
+  type: "object",
+  required: ["email", "password", "role"],
+  additionalProperties: false,
+  properties: {
+    email: { type: "string", minLength: 1 },
+    password: { type: "string", minLength: 1 },
+    role: { type: "string", enum: roleEnum },
+  },
+} as const;
+
+const updateUserRoleBodySchema = {
+  type: "object",
+  required: ["role"],
+  additionalProperties: false,
+  properties: {
+    role: { type: "string", enum: roleEnum },
+  },
+} as const;
+
+const auditEntityTypeEnum = ["COMPANY", "CONTACT", "DEAL", "USER"] as const;
 
 const listAuditLogQuerySchema = {
   type: "object",
@@ -550,6 +584,78 @@ export function buildApp(options: BuildAppOptions) {
         return reply.code(404).send({ error: "not found" });
       }
       return reply.send(deal);
+    },
+  );
+
+  app.post<{
+    Body: { email: string; password: string; role: PublicUser["role"] };
+  }>(
+    "/users",
+    {
+      preHandler: app.requireRole("ADMIN"),
+      schema: { body: createUserBodySchema },
+    },
+    async (request, reply) => {
+      const result = await createUserByAdmin(
+        options.findUserByEmail,
+        options.createUser,
+        options.createAuditLogEntry,
+        request.currentUser!,
+        request.body,
+      );
+      if (result.status === "email-taken") {
+        return reply.code(409).send({ error: "email already in use" });
+      }
+      return reply.code(201).send(result.user);
+    },
+  );
+
+  app.get(
+    "/users",
+    { preHandler: app.requireRole("ADMIN") },
+    async (_request, reply) => {
+      const users = await listUsers(options.listAllUsers);
+      return reply.send(users);
+    },
+  );
+
+  app.get<{ Params: { id: string } }>(
+    "/users/:id",
+    { preHandler: app.requireRole("ADMIN") },
+    async (request, reply) => {
+      const user = await getUser(options.findUserById, request.params.id);
+      if (!user) {
+        return reply.code(404).send({ error: "not found" });
+      }
+      return reply.send(user);
+    },
+  );
+
+  app.patch<{
+    Params: { id: string };
+    Body: { role: PublicUser["role"] };
+  }>(
+    "/users/:id",
+    {
+      preHandler: app.requireRole("ADMIN"),
+      schema: { body: updateUserRoleBodySchema },
+    },
+    async (request, reply) => {
+      const result = await updateUserRoleByAdmin(
+        options.findUserById,
+        options.updateUserRole,
+        options.createAuditLogEntry,
+        request.currentUser!,
+        request.params.id,
+        request.body.role,
+      );
+      if (result.status === "not-found") {
+        return reply.code(404).send({ error: "not found" });
+      }
+      if (result.status === "self") {
+        return reply.code(400).send({ error: "cannot change your own role" });
+      }
+      return reply.send(result.user);
     },
   );
 
