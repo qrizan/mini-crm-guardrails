@@ -92,10 +92,12 @@ describe("apiPost", () => {
 
     await apiPost("/auth/logout");
 
-    expect(fetchMock).toHaveBeenCalledWith(
-      "/api/auth/logout",
-      expect.objectContaining({ method: "POST", body: undefined }),
-    );
+    expect(fetchMock).toHaveBeenCalledWith("/api/auth/logout", {
+      method: "POST",
+      credentials: "include",
+      body: undefined,
+      headers: {},
+    });
   });
 
   it("returns undefined for a response with no body", async () => {
