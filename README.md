@@ -22,11 +22,13 @@ Authentication is in place (`docs/specs/0001-auth.md`, `docs/adr/0004-authentica
 
 The audit trail (`docs/specs/0005-audit-trail.md`) logs every create and update on `Company`, `Contact`, and `Deal`. Each `AuditLogEntry` records the actor, the action (`CREATE`/`UPDATE`), the entity type and id, and the timestamp — metadata only, no before/after diff. `GET /audit-log` is Admin-only (`403` for Manager and Sales, `401` without a session), with optional `entityType`/`entityId` filters, newest entries first. The business write and the audit write are two separate, non-transactional calls; that gap is accepted and documented in the spec rather than solved.
 
+User management (`docs/specs/0006-user-management.md`) lets an Admin create users and change their role: `POST /users`, `GET /users`, `GET /users/:id`, and `PATCH /users/:id`, all Admin-only (`403` for Manager and Sales, `401` without a session). Creating a user sets email, password, and role directly; the password is hashed the same way as login, and a duplicate email returns `409`. `PATCH /users/:id` changes only the role; an Admin cannot change their own role (`400`). Both actions are recorded in the audit trail as entity type `USER`.
+
 CI runs on every pull request against `main`: install with a frozen lockfile, generate the Prisma client, typecheck, lint, format check, test against a MySQL service container, build, and a secret scan with the same gitleaks version as the pre-commit hook. Dependabot alerts and security updates are enabled. Code scanning (CodeQL) is not: a private repository needs GitHub Advanced Security for it, which needs a paid plan; see `docs/adr/0003-ci-and-api-runtime.md`.
 
 Branch protection on `main` is deferred for the same kind of reason: the GitHub REST API rejects it on a private repository on the Free plan (403, "Upgrade to GitHub Pro or make this repository public to enable this feature"). Until the repository is public or the plan changes, a pull request can be merged without CI passing, and `main` accepts force pushes; see `docs/adr/0003-ci-and-api-runtime.md`.
 
-This covers the scope described at the top of this file: companies, contacts, and deals, with role-based access control and an audit trail. What comes next hasn't been decided yet.
+This covers the scope described at the top of this file: companies, contacts, and deals, with role-based access control, an audit trail, and user management. What comes next hasn't been decided yet.
 
 ## Users
 
