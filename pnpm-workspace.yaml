@@ -9,6 +9,7 @@ overrides:
   # first patched version. None of these are direct dependencies; see
   # the commit that added this block for the alert numbers closed.
   deepmerge-ts: 8.0.0
+  effect: 3.22.1
   "fast-uri@3": 3.1.9
   "fast-uri@4": 4.2.3
   mariadb: 3.5.4
