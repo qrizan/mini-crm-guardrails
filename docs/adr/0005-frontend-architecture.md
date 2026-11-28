@@ -1,6 +1,6 @@
 # ADR-0005: Frontend architecture: routing, server state, and testing
 
-Status: Proposed
+Status: Accepted
 
 ## Context
 
