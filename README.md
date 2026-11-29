@@ -30,11 +30,13 @@ Company UI (`docs/specs/0008-company-ui.md`) is the first CRM screen: a list at 
 
 Contact UI (`docs/specs/0009-contact-ui.md`) is the second CRM screen, following the same pattern: a list at `/contacts`, a create form at `/contacts/new`, and a detail page at `/contacts/:id` with the same in-place edit. Since every contact belongs to a company, `companyId` is required to create one; this version has no company picker, so it only ever arrives via a "New contact" link on a company's detail page (which also gains a "Contacts" link, scoping the list to that company). Role and 404 handling match Company UI exactly.
 
+Deal UI (`docs/specs/0010-deal-ui.md`) is the third and last CRM screen, closing out companies, contacts, and deals on the frontend: a list at `/deals`, a create form at `/deals/new`, and a detail page at `/deals/:id` with the same in-place edit. `contactId` is required to create a deal and, following the same pattern as `companyId` on Contact UI, only ever arrives via a "New deal" link on a contact's detail page (which also gains a "Deals" link). Two fields have no Company/Contact equivalent: `stage` (an `OPEN`/`WON`/`LOST` select) and `closedAt`, shown read-only and derived automatically by the backend from `stage`. Role and 404 handling match Company UI and Contact UI exactly.
+
 CI runs on every pull request against `main`: install with a frozen lockfile, generate the Prisma client, typecheck, lint, format check, test against a MySQL service container, build, and a secret scan with the same gitleaks version as the pre-commit hook. Dependabot alerts and security updates are enabled. Code scanning (CodeQL) is not: a private repository needs GitHub Advanced Security for it, which needs a paid plan; see `docs/adr/0003-ci-and-api-runtime.md`.
 
 Branch protection on `main` is deferred for the same kind of reason: the GitHub REST API rejects it on a private repository on the Free plan (403, "Upgrade to GitHub Pro or make this repository public to enable this feature"). Until the repository is public or the plan changes, a pull request can be merged without CI passing, and `main` accepts force pushes; see `docs/adr/0003-ci-and-api-runtime.md`.
 
-This covers the scope described at the top of this file: companies, contacts, and deals, with role-based access control, an audit trail, and user management, plus the first three screens of the frontend that will sit in front of them (auth, companies, and contacts). The `Deal` screen comes next, same order as the backend.
+This covers the scope described at the top of this file: companies, contacts, and deals, with role-based access control, an audit trail, and user management, plus all four screens of the frontend that sit in front of them (auth, companies, contacts, and deals). What's left is a user management screen for Admins, who currently manage users directly through the API.
 
 ## Users
 
