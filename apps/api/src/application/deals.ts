@@ -5,6 +5,7 @@ import type {
   CreateDealInput,
   DealRecord,
   DealStage,
+  DeleteDeal,
   FindDealById,
   ListAllDeals,
   ListDealsByContact,
@@ -123,4 +124,28 @@ export async function updateDealForUser(
     entityId: deal.id,
   });
   return deal;
+}
+
+export type DeleteDealForUserResult =
+  { status: "ok" } | { status: "not-found" };
+
+export async function deleteDealForUser(
+  findDealById: FindDealById,
+  deleteDeal: DeleteDeal,
+  createAuditLogEntry: CreateAuditLogEntry,
+  currentUser: PublicUser,
+  id: string,
+): Promise<DeleteDealForUserResult> {
+  const existing = await getDealForUser(findDealById, currentUser, id);
+  if (!existing) {
+    return { status: "not-found" };
+  }
+  await deleteDeal(id);
+  await createAuditLogEntry({
+    actorId: currentUser.id,
+    action: "DELETE",
+    entityType: "DEAL",
+    entityId: id,
+  });
+  return { status: "ok" };
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createCompanyForUser,
+  deleteCompanyForUser,
   getCompanyForUser,
   listCompaniesForUser,
   updateCompanyForUser,
@@ -219,6 +220,99 @@ describe("updateCompanyForUser", () => {
 
     expect(result).toBeNull();
     expect(updateCompany).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteCompanyForUser", () => {
+  it("deletes the company when the sales rep owns it and it has no active contacts", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+    const hasActiveContactsForCompany = vi.fn().mockResolvedValue(false);
+    const deleteCompany = vi.fn().mockResolvedValue(undefined);
+    const createAuditLogEntry = vi.fn();
+
+    const result = await deleteCompanyForUser(
+      findCompanyById,
+      hasActiveContactsForCompany,
+      deleteCompany,
+      createAuditLogEntry,
+      sales,
+      "c1",
+    );
+
+    expect(result).toEqual({ status: "ok" });
+    expect(deleteCompany).toHaveBeenCalledWith("c1");
+    expect(createAuditLogEntry).toHaveBeenCalledWith({
+      actorId: "sales-1",
+      action: "DELETE",
+      entityType: "COMPANY",
+      entityId: "c1",
+    });
+  });
+
+  it("returns has-active-contacts and does not delete when the company still has an active contact", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+    const hasActiveContactsForCompany = vi.fn().mockResolvedValue(true);
+    const deleteCompany = vi.fn();
+    const createAuditLogEntry = vi.fn();
+
+    const result = await deleteCompanyForUser(
+      findCompanyById,
+      hasActiveContactsForCompany,
+      deleteCompany,
+      createAuditLogEntry,
+      sales,
+      "c1",
+    );
+
+    expect(result).toEqual({ status: "has-active-contacts" });
+    expect(deleteCompany).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
+  });
+
+  it("returns not-found and does not delete for a sales rep who does not own it", async () => {
+    const otherSales: PublicUser = {
+      id: "sales-2",
+      email: "o@example.com",
+      role: "SALES",
+    };
+    const findCompanyById = vi.fn().mockResolvedValue(company);
+    const hasActiveContactsForCompany = vi.fn();
+    const deleteCompany = vi.fn();
+    const createAuditLogEntry = vi.fn();
+
+    const result = await deleteCompanyForUser(
+      findCompanyById,
+      hasActiveContactsForCompany,
+      deleteCompany,
+      createAuditLogEntry,
+      otherSales,
+      "c1",
+    );
+
+    expect(result).toEqual({ status: "not-found" });
+    expect(hasActiveContactsForCompany).not.toHaveBeenCalled();
+    expect(deleteCompany).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
+  });
+
+  it("returns not-found when the company does not exist", async () => {
+    const findCompanyById = vi.fn().mockResolvedValue(null);
+    const hasActiveContactsForCompany = vi.fn();
+    const deleteCompany = vi.fn();
+    const createAuditLogEntry = vi.fn();
+
+    const result = await deleteCompanyForUser(
+      findCompanyById,
+      hasActiveContactsForCompany,
+      deleteCompany,
+      createAuditLogEntry,
+      manager,
+      "missing",
+    );
+
+    expect(result).toEqual({ status: "not-found" });
+    expect(deleteCompany).not.toHaveBeenCalled();
     expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 });

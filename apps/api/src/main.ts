@@ -3,6 +3,7 @@ import { config } from "dotenv";
 import { loadConfig } from "./config.ts";
 import {
   createCreateCompany,
+  createDeleteCompany,
   createFindCompanyById,
   createListAllCompanies,
   createListCompaniesByOwner,
@@ -10,7 +11,9 @@ import {
 } from "./infrastructure/prisma/companyRepository.ts";
 import {
   createCreateContact,
+  createDeleteContact,
   createFindContactById,
+  createHasActiveContactsForCompany,
   createListAllContacts,
   createListContactsByCompany,
   createListContactsByCompanyAndOwner,
@@ -19,7 +22,9 @@ import {
 } from "./infrastructure/prisma/contactRepository.ts";
 import {
   createCreateDeal,
+  createDeleteDeal,
   createFindDealById,
+  createHasActiveDealsForContact,
   createListAllDeals,
   createListDealsByContact,
   createListDealsByContactAndOwner,
@@ -59,6 +64,7 @@ const app = buildApp({
   listAllCompanies: createListAllCompanies(prisma),
   listCompaniesByOwner: createListCompaniesByOwner(prisma),
   updateCompany: createUpdateCompany(prisma),
+  deleteCompany: createDeleteCompany(prisma),
   createContact: createCreateContact(prisma),
   findContactById: createFindContactById(prisma),
   listAllContacts: createListAllContacts(prisma),
@@ -66,6 +72,8 @@ const app = buildApp({
   listContactsByCompany: createListContactsByCompany(prisma),
   listContactsByCompanyAndOwner: createListContactsByCompanyAndOwner(prisma),
   updateContact: createUpdateContact(prisma),
+  deleteContact: createDeleteContact(prisma),
+  hasActiveContactsForCompany: createHasActiveContactsForCompany(prisma),
   createDeal: createCreateDeal(prisma),
   findDealById: createFindDealById(prisma),
   listAllDeals: createListAllDeals(prisma),
@@ -73,6 +81,8 @@ const app = buildApp({
   listDealsByContact: createListDealsByContact(prisma),
   listDealsByContactAndOwner: createListDealsByContactAndOwner(prisma),
   updateDeal: createUpdateDeal(prisma),
+  deleteDeal: createDeleteDeal(prisma),
+  hasActiveDealsForContact: createHasActiveDealsForContact(prisma),
   createAuditLogEntry: createCreateAuditLogEntry(prisma),
   listAuditLogEntries: createListAuditLogEntries(prisma),
 });

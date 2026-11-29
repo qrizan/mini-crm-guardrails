@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createDealForUser,
+  deleteDealForUser,
   getDealForUser,
   listDealsForUser,
   updateDealForUser,
@@ -433,5 +434,66 @@ describe("updateDealForUser", () => {
     );
 
     expect(updateDeal).toHaveBeenCalledWith("d1", { stage: "WON" });
+  });
+});
+
+describe("deleteDealForUser", () => {
+  it("deletes the deal when the sales rep owns it", async () => {
+    const findDealById = vi.fn().mockResolvedValue(deal);
+    const deleteDeal = vi.fn().mockResolvedValue(undefined);
+    const createAuditLogEntry = vi.fn();
+
+    const result = await deleteDealForUser(
+      findDealById,
+      deleteDeal,
+      createAuditLogEntry,
+      sales,
+      "d1",
+    );
+
+    expect(result).toEqual({ status: "ok" });
+    expect(deleteDeal).toHaveBeenCalledWith("d1");
+    expect(createAuditLogEntry).toHaveBeenCalledWith({
+      actorId: "sales-1",
+      action: "DELETE",
+      entityType: "DEAL",
+      entityId: "d1",
+    });
+  });
+
+  it("returns not-found and does not delete for a sales rep who does not own it", async () => {
+    const findDealById = vi.fn().mockResolvedValue(deal);
+    const deleteDeal = vi.fn();
+    const createAuditLogEntry = vi.fn();
+
+    const result = await deleteDealForUser(
+      findDealById,
+      deleteDeal,
+      createAuditLogEntry,
+      otherSales,
+      "d1",
+    );
+
+    expect(result).toEqual({ status: "not-found" });
+    expect(deleteDeal).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
+  });
+
+  it("returns not-found when the deal does not exist", async () => {
+    const findDealById = vi.fn().mockResolvedValue(null);
+    const deleteDeal = vi.fn();
+    const createAuditLogEntry = vi.fn();
+
+    const result = await deleteDealForUser(
+      findDealById,
+      deleteDeal,
+      createAuditLogEntry,
+      manager,
+      "missing",
+    );
+
+    expect(result).toEqual({ status: "not-found" });
+    expect(deleteDeal).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 });

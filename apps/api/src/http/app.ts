@@ -10,12 +10,14 @@ import type {
 } from "../application/auditLogEntry.js";
 import {
   createCompanyForUser,
+  deleteCompanyForUser,
   getCompanyForUser,
   listCompaniesForUser,
   updateCompanyForUser,
 } from "../application/companies.ts";
 import type {
   CreateCompany,
+  DeleteCompany,
   FindCompanyById,
   ListAllCompanies,
   ListCompaniesByOwner,
@@ -23,13 +25,16 @@ import type {
 } from "../application/company.js";
 import {
   createContactForUser,
+  deleteContactForUser,
   getContactForUser,
   listContactsForUser,
   updateContactForUser,
 } from "../application/contacts.ts";
 import type {
   CreateContact,
+  DeleteContact,
   FindContactById,
+  HasActiveContactsForCompany,
   ListAllContacts,
   ListContactsByCompany,
   ListContactsByCompanyAndOwner,
@@ -39,6 +44,7 @@ import type {
 import { resolveCurrentUser } from "../application/currentUser.ts";
 import {
   createDealForUser,
+  deleteDealForUser,
   getDealForUser,
   listDealsForUser,
   updateDealForUser,
@@ -46,7 +52,9 @@ import {
 import type {
   CreateDeal,
   DealStage,
+  DeleteDeal,
   FindDealById,
+  HasActiveDealsForContact,
   ListAllDeals,
   ListDealsByContact,
   ListDealsByContactAndOwner,
@@ -94,6 +102,7 @@ export interface BuildAppOptions {
   listAllCompanies: ListAllCompanies;
   listCompaniesByOwner: ListCompaniesByOwner;
   updateCompany: UpdateCompany;
+  deleteCompany: DeleteCompany;
   createContact: CreateContact;
   findContactById: FindContactById;
   listAllContacts: ListAllContacts;
@@ -101,6 +110,8 @@ export interface BuildAppOptions {
   listContactsByCompany: ListContactsByCompany;
   listContactsByCompanyAndOwner: ListContactsByCompanyAndOwner;
   updateContact: UpdateContact;
+  deleteContact: DeleteContact;
+  hasActiveContactsForCompany: HasActiveContactsForCompany;
   createDeal: CreateDeal;
   findDealById: FindDealById;
   listAllDeals: ListAllDeals;
@@ -108,6 +119,8 @@ export interface BuildAppOptions {
   listDealsByContact: ListDealsByContact;
   listDealsByContactAndOwner: ListDealsByContactAndOwner;
   updateDeal: UpdateDeal;
+  deleteDeal: DeleteDeal;
+  hasActiveDealsForContact: HasActiveDealsForContact;
   createAuditLogEntry: CreateAuditLogEntry;
   listAuditLogEntries: ListAuditLogEntries;
   /**
@@ -397,6 +410,28 @@ export function buildApp(options: BuildAppOptions) {
     },
   );
 
+  app.delete<{ Params: { id: string } }>(
+    "/companies/:id",
+    { preHandler: app.requireRole("MANAGER", "SALES") },
+    async (request, reply) => {
+      const result = await deleteCompanyForUser(
+        options.findCompanyById,
+        options.hasActiveContactsForCompany,
+        options.deleteCompany,
+        options.createAuditLogEntry,
+        request.currentUser!,
+        request.params.id,
+      );
+      if (result.status === "not-found") {
+        return reply.code(404).send({ error: "not found" });
+      }
+      if (result.status === "has-active-contacts") {
+        return reply.code(409).send({ error: "company has active contacts" });
+      }
+      return reply.code(204).send();
+    },
+  );
+
   app.post<{
     Body: {
       name: string;
@@ -493,6 +528,28 @@ export function buildApp(options: BuildAppOptions) {
     },
   );
 
+  app.delete<{ Params: { id: string } }>(
+    "/contacts/:id",
+    { preHandler: app.requireRole("MANAGER", "SALES") },
+    async (request, reply) => {
+      const result = await deleteContactForUser(
+        options.findContactById,
+        options.hasActiveDealsForContact,
+        options.deleteContact,
+        options.createAuditLogEntry,
+        request.currentUser!,
+        request.params.id,
+      );
+      if (result.status === "not-found") {
+        return reply.code(404).send({ error: "not found" });
+      }
+      if (result.status === "has-active-deals") {
+        return reply.code(409).send({ error: "contact has active deals" });
+      }
+      return reply.code(204).send();
+    },
+  );
+
   app.post<{
     Body: {
       title: string;
@@ -584,6 +641,24 @@ export function buildApp(options: BuildAppOptions) {
         return reply.code(404).send({ error: "not found" });
       }
       return reply.send(deal);
+    },
+  );
+
+  app.delete<{ Params: { id: string } }>(
+    "/deals/:id",
+    { preHandler: app.requireRole("MANAGER", "SALES") },
+    async (request, reply) => {
+      const result = await deleteDealForUser(
+        options.findDealById,
+        options.deleteDeal,
+        options.createAuditLogEntry,
+        request.currentUser!,
+        request.params.id,
+      );
+      if (result.status === "not-found") {
+        return reply.code(404).send({ error: "not found" });
+      }
+      return reply.code(204).send();
     },
   );
 

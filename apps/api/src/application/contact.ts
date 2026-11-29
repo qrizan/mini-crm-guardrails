@@ -46,3 +46,7 @@ export type UpdateContact = (
   id: string,
   patch: UpdateContactInput,
 ) => Promise<ContactRecord>;
+export type DeleteContact = (id: string) => Promise<void>;
+export type HasActiveContactsForCompany = (
+  companyId: string,
+) => Promise<boolean>;

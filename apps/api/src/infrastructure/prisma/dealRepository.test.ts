@@ -4,7 +4,9 @@ import { loadConfig } from "../../config.js";
 import { createPrismaClient } from "./client.js";
 import {
   createCreateDeal,
+  createDeleteDeal,
   createFindDealById,
+  createHasActiveDealsForContact,
   createListAllDeals,
   createListDealsByContact,
   createListDealsByContactAndOwner,
@@ -20,6 +22,8 @@ const listDealsByOwner = createListDealsByOwner(prisma);
 const listDealsByContact = createListDealsByContact(prisma);
 const listDealsByContactAndOwner = createListDealsByContactAndOwner(prisma);
 const updateDeal = createUpdateDeal(prisma);
+const deleteDeal = createDeleteDeal(prisma);
+const hasActiveDealsForContact = createHasActiveDealsForContact(prisma);
 
 afterAll(async () => {
   await prisma.$disconnect();
@@ -62,6 +66,7 @@ describe("createCreateDeal", () => {
       ownerId: owner.id,
     });
     expect(typeof deal.value).toBe("number");
+    expect(deal).not.toHaveProperty("deletedAt");
   });
 });
 
@@ -238,5 +243,59 @@ describe("createUpdateDeal", () => {
 
     expect(updated.stage).toBe("WON");
     expect(updated.closedAt).toEqual(closedAt);
+  });
+});
+
+describe("createDeleteDeal", () => {
+  it("makes the deal unreachable through findDealById and listAllDeals", async () => {
+    const owner = await createOwner();
+    const contact = await createContactFor(owner.id);
+    const created = await createDeal({
+      title: "Big Deal",
+      value: 100,
+      contactId: contact.id,
+      ownerId: owner.id,
+    });
+
+    await deleteDeal(created.id);
+
+    expect(await findDealById(created.id)).toBeNull();
+    expect((await listAllDeals()).map((d) => d.id)).not.toContain(created.id);
+  });
+});
+
+describe("createHasActiveDealsForContact", () => {
+  it("returns true when the contact has a non-deleted deal", async () => {
+    const owner = await createOwner();
+    const contact = await createContactFor(owner.id);
+    await createDeal({
+      title: "Big Deal",
+      value: 100,
+      contactId: contact.id,
+      ownerId: owner.id,
+    });
+
+    expect(await hasActiveDealsForContact(contact.id)).toBe(true);
+  });
+
+  it("returns false once the contact's only deal is deleted", async () => {
+    const owner = await createOwner();
+    const contact = await createContactFor(owner.id);
+    const deal = await createDeal({
+      title: "Big Deal",
+      value: 100,
+      contactId: contact.id,
+      ownerId: owner.id,
+    });
+    await deleteDeal(deal.id);
+
+    expect(await hasActiveDealsForContact(contact.id)).toBe(false);
+  });
+
+  it("returns false for a contact with no deals", async () => {
+    const owner = await createOwner();
+    const contact = await createContactFor(owner.id);
+
+    expect(await hasActiveDealsForContact(contact.id)).toBe(false);
   });
 });

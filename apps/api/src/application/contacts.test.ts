@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   createContactForUser,
+  deleteContactForUser,
   getContactForUser,
   listContactsForUser,
   updateContactForUser,
@@ -342,6 +343,94 @@ describe("updateContactForUser", () => {
 
     expect(result).toBeNull();
     expect(updateContact).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
+  });
+});
+
+describe("deleteContactForUser", () => {
+  it("deletes the contact when the sales rep owns it and it has no active deals", async () => {
+    const findContactById = vi.fn().mockResolvedValue(contact);
+    const hasActiveDealsForContact = vi.fn().mockResolvedValue(false);
+    const deleteContact = vi.fn().mockResolvedValue(undefined);
+    const createAuditLogEntry = vi.fn();
+
+    const result = await deleteContactForUser(
+      findContactById,
+      hasActiveDealsForContact,
+      deleteContact,
+      createAuditLogEntry,
+      sales,
+      "ct1",
+    );
+
+    expect(result).toEqual({ status: "ok" });
+    expect(deleteContact).toHaveBeenCalledWith("ct1");
+    expect(createAuditLogEntry).toHaveBeenCalledWith({
+      actorId: "sales-1",
+      action: "DELETE",
+      entityType: "CONTACT",
+      entityId: "ct1",
+    });
+  });
+
+  it("returns has-active-deals and does not delete when the contact still has an active deal", async () => {
+    const findContactById = vi.fn().mockResolvedValue(contact);
+    const hasActiveDealsForContact = vi.fn().mockResolvedValue(true);
+    const deleteContact = vi.fn();
+    const createAuditLogEntry = vi.fn();
+
+    const result = await deleteContactForUser(
+      findContactById,
+      hasActiveDealsForContact,
+      deleteContact,
+      createAuditLogEntry,
+      sales,
+      "ct1",
+    );
+
+    expect(result).toEqual({ status: "has-active-deals" });
+    expect(deleteContact).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
+  });
+
+  it("returns not-found and does not delete for a sales rep who does not own it", async () => {
+    const findContactById = vi.fn().mockResolvedValue(contact);
+    const hasActiveDealsForContact = vi.fn();
+    const deleteContact = vi.fn();
+    const createAuditLogEntry = vi.fn();
+
+    const result = await deleteContactForUser(
+      findContactById,
+      hasActiveDealsForContact,
+      deleteContact,
+      createAuditLogEntry,
+      otherSales,
+      "ct1",
+    );
+
+    expect(result).toEqual({ status: "not-found" });
+    expect(hasActiveDealsForContact).not.toHaveBeenCalled();
+    expect(deleteContact).not.toHaveBeenCalled();
+    expect(createAuditLogEntry).not.toHaveBeenCalled();
+  });
+
+  it("returns not-found when the contact does not exist", async () => {
+    const findContactById = vi.fn().mockResolvedValue(null);
+    const hasActiveDealsForContact = vi.fn();
+    const deleteContact = vi.fn();
+    const createAuditLogEntry = vi.fn();
+
+    const result = await deleteContactForUser(
+      findContactById,
+      hasActiveDealsForContact,
+      deleteContact,
+      createAuditLogEntry,
+      manager,
+      "missing",
+    );
+
+    expect(result).toEqual({ status: "not-found" });
+    expect(deleteContact).not.toHaveBeenCalled();
     expect(createAuditLogEntry).not.toHaveBeenCalled();
   });
 });

@@ -4,6 +4,7 @@ import type {
   ContactRecord,
   CreateContact,
   CreateContactInput,
+  DeleteContact,
   FindContactById,
   ListAllContacts,
   ListContactsByCompany,
@@ -13,6 +14,7 @@ import type {
   UpdateContactInput,
 } from "./contact.ts";
 import type { FindCompanyById } from "./company.ts";
+import type { HasActiveDealsForContact } from "./deal.ts";
 import type { PublicUser } from "./user.ts";
 
 /**
@@ -101,4 +103,36 @@ export async function updateContactForUser(
     entityId: contact.id,
   });
   return contact;
+}
+
+export type DeleteContactForUserResult =
+  { status: "ok" } | { status: "not-found" } | { status: "has-active-deals" };
+
+/**
+ * Rejects with `has-active-deals` rather than cascading — see
+ * docs/specs/0012-delete.md, Blocking delete when active children exist.
+ */
+export async function deleteContactForUser(
+  findContactById: FindContactById,
+  hasActiveDealsForContact: HasActiveDealsForContact,
+  deleteContact: DeleteContact,
+  createAuditLogEntry: CreateAuditLogEntry,
+  currentUser: PublicUser,
+  id: string,
+): Promise<DeleteContactForUserResult> {
+  const existing = await getContactForUser(findContactById, currentUser, id);
+  if (!existing) {
+    return { status: "not-found" };
+  }
+  if (await hasActiveDealsForContact(id)) {
+    return { status: "has-active-deals" };
+  }
+  await deleteContact(id);
+  await createAuditLogEntry({
+    actorId: currentUser.id,
+    action: "DELETE",
+    entityType: "CONTACT",
+    entityId: id,
+  });
+  return { status: "ok" };
 }

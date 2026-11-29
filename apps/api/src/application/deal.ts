@@ -44,3 +44,5 @@ export type UpdateDeal = (
   id: string,
   patch: UpdateDealInput,
 ) => Promise<DealRecord>;
+export type DeleteDeal = (id: string) => Promise<void>;
+export type HasActiveDealsForContact = (contactId: string) => Promise<boolean>;
