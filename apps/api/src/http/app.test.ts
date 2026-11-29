@@ -65,6 +65,11 @@ function buildTestApp(
       Object.assign(company, patch, { updatedAt: new Date() });
       return Promise.resolve(company);
     },
+    deleteCompany: (id) => {
+      const index = companies.findIndex((c) => c.id === id);
+      if (index !== -1) companies.splice(index, 1);
+      return Promise.resolve();
+    },
     createContact: (input) => {
       const contact: ContactRecord = {
         id: randomUUID(),
@@ -100,6 +105,13 @@ function buildTestApp(
       Object.assign(contact, patch, { updatedAt: new Date() });
       return Promise.resolve(contact);
     },
+    deleteContact: (id) => {
+      const index = contacts.findIndex((c) => c.id === id);
+      if (index !== -1) contacts.splice(index, 1);
+      return Promise.resolve();
+    },
+    hasActiveContactsForCompany: (companyId) =>
+      Promise.resolve(contacts.some((c) => c.companyId === companyId)),
     createDeal: (input) => {
       const deal: DealRecord = {
         id: randomUUID(),
@@ -133,6 +145,13 @@ function buildTestApp(
       Object.assign(deal, patch, { updatedAt: new Date() });
       return Promise.resolve(deal);
     },
+    deleteDeal: (id) => {
+      const index = deals.findIndex((d) => d.id === id);
+      if (index !== -1) deals.splice(index, 1);
+      return Promise.resolve();
+    },
+    hasActiveDealsForContact: (contactId) =>
+      Promise.resolve(deals.some((d) => d.contactId === contactId)),
     createAuditLogEntry: (input) => {
       const entry: AuditLogEntryRecord = {
         id: randomUUID(),
@@ -721,6 +740,125 @@ describe("/companies", () => {
       await app.close();
     });
   });
+
+  describe("DELETE /companies/:id", () => {
+    it("deletes the company when the sales rep owns it and it has no contacts", async () => {
+      const companies: CompanyRecord[] = [
+        {
+          id: "c1",
+          name: "Acme",
+          website: null,
+          notes: null,
+          ownerId: "sales-1",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+      const { app, cookies } = await buildUsersAndCookies(companies);
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: "/companies/c1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(204);
+
+      const getResponse = await app.inject({
+        method: "GET",
+        url: "/companies/c1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+      expect(getResponse.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 409 and does not delete when the company has an active contact", async () => {
+      const companies: CompanyRecord[] = [
+        {
+          id: "c1",
+          name: "Acme",
+          website: null,
+          notes: null,
+          ownerId: "sales-1",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+      const contacts: ContactRecord[] = [
+        {
+          id: "ct1",
+          name: "Jane",
+          email: null,
+          phone: null,
+          title: null,
+          notes: null,
+          companyId: "c1",
+          ownerId: "sales-1",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+      const { app, cookies } = await buildUsersAndCookies(companies, contacts);
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: "/companies/c1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(409);
+
+      const getResponse = await app.inject({
+        method: "GET",
+        url: "/companies/c1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+      expect(getResponse.statusCode).toBe(200);
+
+      await app.close();
+    });
+
+    it("returns 404 for a sales rep who does not own the company", async () => {
+      const companies: CompanyRecord[] = [
+        {
+          id: "c1",
+          name: "Acme",
+          website: null,
+          notes: null,
+          ownerId: "sales-1",
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+      const { app, cookies } = await buildUsersAndCookies(companies);
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: "/companies/c1",
+        cookies: { [cookies.sales2.name]: cookies.sales2.value },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 404 for an unknown id", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: "/companies/unknown",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+  });
 });
 
 describe("/contacts", () => {
@@ -729,6 +867,7 @@ describe("/contacts", () => {
   async function buildUsersAndCookies(
     companies: CompanyRecord[] = [],
     contacts: ContactRecord[] = [],
+    deals: DealRecord[] = [],
   ) {
     const passwordHash = await hashPassword(PASSWORD);
     const users: UserRecord[] = [
@@ -757,7 +896,7 @@ describe("/contacts", () => {
         role: "ADMIN",
       },
     ];
-    const app = buildTestApp(users, companies, contacts);
+    const app = buildTestApp(users, companies, contacts, deals);
     const cookies = {
       manager: await loginAndGetCookie(app, "manager@example.com", PASSWORD),
       sales1: await loginAndGetCookie(app, "sales1@example.com", PASSWORD),
@@ -1202,6 +1341,115 @@ describe("/contacts", () => {
       });
 
       expect(response.statusCode).toBe(400);
+
+      await app.close();
+    });
+  });
+
+  describe("DELETE /contacts/:id", () => {
+    const contactOwnedBySales1: ContactRecord = {
+      id: "ct1",
+      name: "Jane",
+      email: null,
+      phone: null,
+      title: null,
+      notes: null,
+      companyId: "c1",
+      ownerId: "sales-1",
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    };
+
+    it("deletes the contact when the sales rep owns it and it has no deals", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [companyOwnedBySales1],
+        [contactOwnedBySales1],
+      );
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: "/contacts/ct1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(204);
+
+      const getResponse = await app.inject({
+        method: "GET",
+        url: "/contacts/ct1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+      expect(getResponse.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 409 and does not delete when the contact has an active deal", async () => {
+      const deals: DealRecord[] = [
+        {
+          id: "d1",
+          title: "Big Deal",
+          value: 100,
+          stage: "OPEN",
+          contactId: "ct1",
+          ownerId: "sales-1",
+          notes: null,
+          closedAt: null,
+          createdAt: new Date(),
+          updatedAt: new Date(),
+        },
+      ];
+      const { app, cookies } = await buildUsersAndCookies(
+        [companyOwnedBySales1],
+        [contactOwnedBySales1],
+        deals,
+      );
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: "/contacts/ct1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(409);
+
+      const getResponse = await app.inject({
+        method: "GET",
+        url: "/contacts/ct1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+      expect(getResponse.statusCode).toBe(200);
+
+      await app.close();
+    });
+
+    it("returns 404 for a sales rep who does not own the contact", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [companyOwnedBySales1],
+        [contactOwnedBySales1],
+      );
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: "/contacts/ct1",
+        cookies: { [cookies.sales2.name]: cookies.sales2.value },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 404 for an unknown id", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: "/contacts/unknown",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+      });
+
+      expect(response.statusCode).toBe(404);
 
       await app.close();
     });
@@ -1729,6 +1977,78 @@ describe("/deals", () => {
       const body = response.json<DealRecord>();
       expect(body.stage).toBe("OPEN");
       expect(body.closedAt).toBeNull();
+
+      await app.close();
+    });
+  });
+
+  describe("DELETE /deals/:id", () => {
+    function buildOpenDeal(): DealRecord {
+      return {
+        id: "d1",
+        title: "Deal One",
+        value: 100,
+        stage: "OPEN",
+        contactId: "ct1",
+        ownerId: "sales-1",
+        notes: null,
+        closedAt: null,
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      };
+    }
+
+    it("deletes the deal when the sales rep owns it", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1],
+        [buildOpenDeal()],
+      );
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: "/deals/d1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+
+      expect(response.statusCode).toBe(204);
+
+      const getResponse = await app.inject({
+        method: "GET",
+        url: "/deals/d1",
+        cookies: { [cookies.sales1.name]: cookies.sales1.value },
+      });
+      expect(getResponse.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 404 for a sales rep who does not own the deal", async () => {
+      const { app, cookies } = await buildUsersAndCookies(
+        [contactOwnedBySales1],
+        [buildOpenDeal()],
+      );
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: "/deals/d1",
+        cookies: { [cookies.sales2.name]: cookies.sales2.value },
+      });
+
+      expect(response.statusCode).toBe(404);
+
+      await app.close();
+    });
+
+    it("returns 404 for an unknown id", async () => {
+      const { app, cookies } = await buildUsersAndCookies();
+
+      const response = await app.inject({
+        method: "DELETE",
+        url: "/deals/unknown",
+        cookies: { [cookies.manager.name]: cookies.manager.value },
+      });
+
+      expect(response.statusCode).toBe(404);
 
       await app.close();
     });

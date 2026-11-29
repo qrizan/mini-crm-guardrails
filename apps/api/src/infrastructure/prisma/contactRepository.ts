@@ -1,6 +1,8 @@
 import type {
   CreateContact,
+  DeleteContact,
   FindContactById,
+  HasActiveContactsForCompany,
   ListAllContacts,
   ListContactsByCompany,
   ListContactsByCompanyAndOwner,
@@ -14,32 +16,52 @@ export function createCreateContact(prisma: PrismaClient): CreateContact {
 }
 
 export function createFindContactById(prisma: PrismaClient): FindContactById {
-  return (id) => prisma.contact.findUnique({ where: { id } });
+  return (id) => prisma.contact.findFirst({ where: { id, deletedAt: null } });
 }
 
 export function createListAllContacts(prisma: PrismaClient): ListAllContacts {
-  return () => prisma.contact.findMany();
+  return () => prisma.contact.findMany({ where: { deletedAt: null } });
 }
 
 export function createListContactsByOwner(
   prisma: PrismaClient,
 ): ListContactsByOwner {
-  return (ownerId) => prisma.contact.findMany({ where: { ownerId } });
+  return (ownerId) =>
+    prisma.contact.findMany({ where: { ownerId, deletedAt: null } });
 }
 
 export function createListContactsByCompany(
   prisma: PrismaClient,
 ): ListContactsByCompany {
-  return (companyId) => prisma.contact.findMany({ where: { companyId } });
+  return (companyId) =>
+    prisma.contact.findMany({ where: { companyId, deletedAt: null } });
 }
 
 export function createListContactsByCompanyAndOwner(
   prisma: PrismaClient,
 ): ListContactsByCompanyAndOwner {
   return (companyId, ownerId) =>
-    prisma.contact.findMany({ where: { companyId, ownerId } });
+    prisma.contact.findMany({
+      where: { companyId, ownerId, deletedAt: null },
+    });
 }
 
 export function createUpdateContact(prisma: PrismaClient): UpdateContact {
   return (id, patch) => prisma.contact.update({ where: { id }, data: patch });
+}
+
+export function createDeleteContact(prisma: PrismaClient): DeleteContact {
+  return async (id) => {
+    await prisma.contact.update({
+      where: { id },
+      data: { deletedAt: new Date() },
+    });
+  };
+}
+
+export function createHasActiveContactsForCompany(
+  prisma: PrismaClient,
+): HasActiveContactsForCompany {
+  return async (companyId) =>
+    (await prisma.contact.count({ where: { companyId, deletedAt: null } })) > 0;
 }

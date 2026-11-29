@@ -33,3 +33,4 @@ export type UpdateCompany = (
   id: string,
   patch: UpdateCompanyInput,
 ) => Promise<CompanyRecord>;
+export type DeleteCompany = (id: string) => Promise<void>;

@@ -4,7 +4,9 @@ import { loadConfig } from "../../config.js";
 import { createPrismaClient } from "./client.js";
 import {
   createCreateContact,
+  createDeleteContact,
   createFindContactById,
+  createHasActiveContactsForCompany,
   createListAllContacts,
   createListContactsByCompany,
   createListContactsByCompanyAndOwner,
@@ -21,6 +23,8 @@ const listContactsByCompany = createListContactsByCompany(prisma);
 const listContactsByCompanyAndOwner =
   createListContactsByCompanyAndOwner(prisma);
 const updateContact = createUpdateContact(prisma);
+const deleteContact = createDeleteContact(prisma);
+const hasActiveContactsForCompany = createHasActiveContactsForCompany(prisma);
 
 afterAll(async () => {
   await prisma.$disconnect();
@@ -206,5 +210,58 @@ describe("createUpdateContact", () => {
       name: "Jane Doe",
       email: "jane@example.com",
     });
+  });
+});
+
+describe("createDeleteContact", () => {
+  it("makes the contact unreachable through findContactById and listAllContacts", async () => {
+    const owner = await createOwner();
+    const company = await createCompanyFor(owner.id);
+    const created = await createContact({
+      name: "Jane",
+      companyId: company.id,
+      ownerId: owner.id,
+    });
+
+    await deleteContact(created.id);
+
+    expect(await findContactById(created.id)).toBeNull();
+    expect((await listAllContacts()).map((c) => c.id)).not.toContain(
+      created.id,
+    );
+  });
+});
+
+describe("createHasActiveContactsForCompany", () => {
+  it("returns true when the company has a non-deleted contact", async () => {
+    const owner = await createOwner();
+    const company = await createCompanyFor(owner.id);
+    await createContact({
+      name: "Jane",
+      companyId: company.id,
+      ownerId: owner.id,
+    });
+
+    expect(await hasActiveContactsForCompany(company.id)).toBe(true);
+  });
+
+  it("returns false once the company's only contact is deleted", async () => {
+    const owner = await createOwner();
+    const company = await createCompanyFor(owner.id);
+    const contact = await createContact({
+      name: "Jane",
+      companyId: company.id,
+      ownerId: owner.id,
+    });
+    await deleteContact(contact.id);
+
+    expect(await hasActiveContactsForCompany(company.id)).toBe(false);
+  });
+
+  it("returns false for a company with no contacts", async () => {
+    const owner = await createOwner();
+    const company = await createCompanyFor(owner.id);
+
+    expect(await hasActiveContactsForCompany(company.id)).toBe(false);
   });
 });

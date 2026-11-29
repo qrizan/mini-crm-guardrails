@@ -4,6 +4,7 @@ import { loadConfig } from "../../config.js";
 import { createPrismaClient } from "./client.js";
 import {
   createCreateCompany,
+  createDeleteCompany,
   createFindCompanyById,
   createListAllCompanies,
   createListCompaniesByOwner,
@@ -16,6 +17,7 @@ const findCompanyById = createFindCompanyById(prisma);
 const listAllCompanies = createListAllCompanies(prisma);
 const listCompaniesByOwner = createListCompaniesByOwner(prisma);
 const updateCompany = createUpdateCompany(prisma);
+const deleteCompany = createDeleteCompany(prisma);
 
 afterAll(async () => {
   await prisma.$disconnect();
@@ -57,6 +59,16 @@ describe("createFindCompanyById", () => {
 
     expect(found).toBeNull();
   });
+
+  it("returns null when the company is soft-deleted", async () => {
+    const owner = await createOwner();
+    const created = await createCompany({ name: "Acme", ownerId: owner.id });
+    await deleteCompany(created.id);
+
+    const found = await findCompanyById(created.id);
+
+    expect(found).toBeNull();
+  });
 });
 
 describe("createListAllCompanies", () => {
@@ -75,6 +87,19 @@ describe("createListAllCompanies", () => {
     const all = await listAllCompanies();
 
     expect(all.map((c) => c.id)).toEqual(expect.arrayContaining([a.id, b.id]));
+  });
+
+  it("excludes soft-deleted companies", async () => {
+    const owner = await createOwner();
+    const deleted = await createCompany({
+      name: `D-${randomUUID()}`,
+      ownerId: owner.id,
+    });
+    await deleteCompany(deleted.id);
+
+    const all = await listAllCompanies();
+
+    expect(all.map((c) => c.id)).not.toContain(deleted.id);
   });
 });
 
@@ -110,5 +135,19 @@ describe("createUpdateCompany", () => {
       name: "Acme Corp",
       website: "https://acme.example",
     });
+  });
+});
+
+describe("createDeleteCompany", () => {
+  it("makes the company unreachable through findCompanyById and listAllCompanies", async () => {
+    const owner = await createOwner();
+    const created = await createCompany({ name: "Acme", ownerId: owner.id });
+
+    await deleteCompany(created.id);
+
+    expect(await findCompanyById(created.id)).toBeNull();
+    expect((await listAllCompanies()).map((c) => c.id)).not.toContain(
+      created.id,
+    );
   });
 });
