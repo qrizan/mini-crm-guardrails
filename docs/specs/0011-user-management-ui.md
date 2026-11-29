@@ -12,11 +12,11 @@ Same approach as spec-0009/0010: no client-side role check. The "Users" link is 
 
 ## Pages and routes
 
-| Route        | Component       | Purpose                             |
-| ------------ | ---------------- | ------------------------------------ |
+| Route        | Component        | Purpose                                                 |
+| ------------ | ---------------- | ------------------------------------------------------- |
 | `/users`     | `UserListPage`   | Every user: email and role, linking to its detail page. |
-| `/users/new` | `UserNewPage`    | Create a user: email, password, role. |
-| `/users/:id` | `UserDetailPage` | One user's email and role, with role edited in place. |
+| `/users/new` | `UserNewPage`    | Create a user: email, password, role.                   |
+| `/users/:id` | `UserDetailPage` | One user's email and role, with role edited in place.   |
 
 The signed-in shell (`RequireAuth`) gains a "Users" link to `/users`, alongside "Companies"/"Contacts"/"Deals".
 

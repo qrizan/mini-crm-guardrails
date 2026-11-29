@@ -19,6 +19,7 @@ export function RequireAuth() {
           <Link to="/companies">Companies</Link>
           <Link to="/contacts">Contacts</Link>
           <Link to="/deals">Deals</Link>
+          <Link to="/users">Users</Link>
         </nav>
         <span>
           {user.email} ({user.role})

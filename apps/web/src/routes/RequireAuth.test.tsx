@@ -75,6 +75,10 @@ describe("RequireAuth", () => {
       "href",
       "/deals",
     );
+    expect(screen.getByRole("link", { name: "Users" })).toHaveAttribute(
+      "href",
+      "/users",
+    );
 
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Log out" }));
