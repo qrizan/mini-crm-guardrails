@@ -42,7 +42,7 @@ CI runs on every pull request against `main`: install with a frozen lockfile, ge
 
 Branch protection on `main` is deferred for the same kind of reason: the GitHub REST API rejects it on a private repository on the Free plan (403, "Upgrade to GitHub Pro or make this repository public to enable this feature"). Until the repository is public or the plan changes, a pull request can be merged without CI passing, and `main` accepts force pushes; see `docs/adr/0003-ci-and-api-runtime.md`.
 
-This covers the scope described at the top of this file: companies, contacts, and deals, with role-based access control, an audit trail, user management, and delete, plus all five screens of the frontend that sit in front of them (auth, companies, contacts, deals, and user management), now each with a delete button to match. Branch protection and CodeQL remain deliberately deferred, each recorded above and in its ADR.
+This covers the scope described at the top of this file: companies, contacts, and deals, with role-based access control, an audit trail, user management, and delete, plus all five screens of the frontend that sit in front of them (auth, companies, contacts, deals, and user management), now each with a delete button to match. Two items remain deliberately open; see "Next" at the end of this file for both.
 
 ## Users
 
@@ -76,3 +76,10 @@ The rest of the stack was chosen in `docs/adr/0001-baseline-stack.md`: TypeScrip
 | `docs/specs/`                      | Feature specifications                                       |
 | `docs/api/`                        | API contract (empty)                                         |
 | `.github/pull_request_template.md` | Pull request checklist                                       |
+
+## Next
+
+Nothing below has a spec yet. These are the two items left deliberately open, each for a different reason:
+
+- **`User` delete/deactivation.** Left out of `docs/specs/0012-delete.md` on purpose: unlike `Company`/`Contact`/`Deal`, a `User` is also the actor recorded on every past `AuditLogEntry`, so deleting one the same way would make that history's `actorId` unresolvable. This needs its own design pass — most likely a `deactivate` concept (losing access, kept resolvable in the audit trail) rather than the same soft delete used elsewhere — not a quick extension of the existing spec.
+- **Branch protection and CodeQL on `main`.** Not a design gap, just a billing one: both are blocked by GitHub plan limits on a private repository (`docs/adr/0003-ci-and-api-runtime.md`). Revisit once the repository goes public or the plan changes; no further implementation work is needed in the meantime.
