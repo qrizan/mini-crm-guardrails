@@ -3,6 +3,9 @@ import { CurrentUserProvider } from "./auth/CurrentUserContext";
 import { CompanyDetailPage } from "./routes/CompanyDetailPage";
 import { CompanyListPage } from "./routes/CompanyListPage";
 import { CompanyNewPage } from "./routes/CompanyNewPage";
+import { ContactDetailPage } from "./routes/ContactDetailPage";
+import { ContactListPage } from "./routes/ContactListPage";
+import { ContactNewPage } from "./routes/ContactNewPage";
 import { HomePage } from "./routes/HomePage";
 import { LoginPage } from "./routes/LoginPage";
 import { RequireAuth } from "./routes/RequireAuth";
@@ -21,6 +24,9 @@ export function App() {
             <Route path="/companies" element={<CompanyListPage />} />
             <Route path="/companies/new" element={<CompanyNewPage />} />
             <Route path="/companies/:id" element={<CompanyDetailPage />} />
+            <Route path="/contacts" element={<ContactListPage />} />
+            <Route path="/contacts/new" element={<ContactNewPage />} />
+            <Route path="/contacts/:id" element={<ContactDetailPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
