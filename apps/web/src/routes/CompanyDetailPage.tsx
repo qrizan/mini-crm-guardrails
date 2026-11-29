@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import { ApiError, apiGet, apiPatch } from "../api/client";
 import type { Company } from "../companies/Company";
 import { CompanyForm, type CompanyFormValues } from "../companies/CompanyForm";
@@ -86,6 +86,10 @@ export function CompanyDetailPage() {
       <button type="button" onClick={() => setEditing(true)}>
         Edit
       </button>
+      <nav>
+        <Link to={`/contacts?companyId=${company.id}`}>Contacts</Link>
+        <Link to={`/contacts/new?companyId=${company.id}`}>New contact</Link>
+      </nav>
     </div>
   );
 }

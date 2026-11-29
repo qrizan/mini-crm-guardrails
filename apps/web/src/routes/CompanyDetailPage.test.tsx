@@ -46,6 +46,14 @@ describe("CompanyDetailPage", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("Website: acme.test")).toBeInTheDocument();
     expect(screen.getByText("Notes: VIP")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Contacts" })).toHaveAttribute(
+      "href",
+      "/contacts?companyId=1",
+    );
+    expect(screen.getByRole("link", { name: "New contact" })).toHaveAttribute(
+      "href",
+      "/contacts/new?companyId=1",
+    );
   });
 
   it("shows 'Company not found.' on a 404", async () => {
