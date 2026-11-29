@@ -13,6 +13,9 @@ import { HomePage } from "./routes/HomePage";
 import { LoginPage } from "./routes/LoginPage";
 import { RequireAuth } from "./routes/RequireAuth";
 import { RequireGuest } from "./routes/RequireGuest";
+import { UserDetailPage } from "./routes/UserDetailPage";
+import { UserListPage } from "./routes/UserListPage";
+import { UserNewPage } from "./routes/UserNewPage";
 
 export function App() {
   return (
@@ -33,6 +36,9 @@ export function App() {
             <Route path="/deals" element={<DealListPage />} />
             <Route path="/deals/new" element={<DealNewPage />} />
             <Route path="/deals/:id" element={<DealDetailPage />} />
+            <Route path="/users" element={<UserListPage />} />
+            <Route path="/users/new" element={<UserNewPage />} />
+            <Route path="/users/:id" element={<UserDetailPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
