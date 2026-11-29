@@ -62,6 +62,7 @@ describe("createCreateContact", () => {
       companyId: company.id,
       ownerId: owner.id,
     });
+    expect(contact).not.toHaveProperty("deletedAt");
   });
 });
 

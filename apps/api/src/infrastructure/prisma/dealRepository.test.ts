@@ -66,6 +66,7 @@ describe("createCreateDeal", () => {
       ownerId: owner.id,
     });
     expect(typeof deal.value).toBe("number");
+    expect(deal).not.toHaveProperty("deletedAt");
   });
 });
 

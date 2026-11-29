@@ -41,6 +41,7 @@ describe("createCreateCompany", () => {
       notes: null,
       ownerId: owner.id,
     });
+    expect(company).not.toHaveProperty("deletedAt");
   });
 });
 

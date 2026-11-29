@@ -16,9 +16,22 @@ import type { Deal, PrismaClient } from "./generated/client.js";
  * Prisma represents a `Decimal` column as a `Decimal.js` instance, not a
  * plain number — convert at this boundary so the application layer only
  * ever sees plain JS values (see docs/specs/0004-deals.md, Data model).
+ * `deletedAt` is an infrastructure-level filter, not a domain field — strip
+ * it so it never leaks into an API response (see docs/specs/0012-delete.md).
  */
 function toDealRecord(deal: Deal): DealRecord {
-  return { ...deal, value: Number(deal.value) };
+  return {
+    id: deal.id,
+    title: deal.title,
+    value: Number(deal.value),
+    stage: deal.stage,
+    contactId: deal.contactId,
+    ownerId: deal.ownerId,
+    notes: deal.notes,
+    closedAt: deal.closedAt,
+    createdAt: deal.createdAt,
+    updatedAt: deal.updatedAt,
+  };
 }
 
 export function createCreateDeal(prisma: PrismaClient): CreateDeal {

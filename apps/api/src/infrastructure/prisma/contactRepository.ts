@@ -1,4 +1,5 @@
 import type {
+  ContactRecord,
   CreateContact,
   DeleteContact,
   FindContactById,
@@ -9,45 +10,82 @@ import type {
   ListContactsByOwner,
   UpdateContact,
 } from "../../application/contact.js";
-import type { PrismaClient } from "./generated/client.js";
+import type { Contact, PrismaClient } from "./generated/client.js";
+
+/**
+ * `deletedAt` is an infrastructure-level filter, not a domain field — strip
+ * it so it never leaks into an API response (see docs/specs/0012-delete.md).
+ */
+function toContactRecord(contact: Contact): ContactRecord {
+  return {
+    id: contact.id,
+    name: contact.name,
+    email: contact.email,
+    phone: contact.phone,
+    title: contact.title,
+    notes: contact.notes,
+    companyId: contact.companyId,
+    ownerId: contact.ownerId,
+    createdAt: contact.createdAt,
+    updatedAt: contact.updatedAt,
+  };
+}
 
 export function createCreateContact(prisma: PrismaClient): CreateContact {
-  return (input) => prisma.contact.create({ data: input });
+  return async (input) =>
+    toContactRecord(await prisma.contact.create({ data: input }));
 }
 
 export function createFindContactById(prisma: PrismaClient): FindContactById {
-  return (id) => prisma.contact.findFirst({ where: { id, deletedAt: null } });
+  return async (id) => {
+    const contact = await prisma.contact.findFirst({
+      where: { id, deletedAt: null },
+    });
+    return contact ? toContactRecord(contact) : null;
+  };
 }
 
 export function createListAllContacts(prisma: PrismaClient): ListAllContacts {
-  return () => prisma.contact.findMany({ where: { deletedAt: null } });
+  return async () =>
+    (await prisma.contact.findMany({ where: { deletedAt: null } })).map(
+      toContactRecord,
+    );
 }
 
 export function createListContactsByOwner(
   prisma: PrismaClient,
 ): ListContactsByOwner {
-  return (ownerId) =>
-    prisma.contact.findMany({ where: { ownerId, deletedAt: null } });
+  return async (ownerId) =>
+    (
+      await prisma.contact.findMany({ where: { ownerId, deletedAt: null } })
+    ).map(toContactRecord);
 }
 
 export function createListContactsByCompany(
   prisma: PrismaClient,
 ): ListContactsByCompany {
-  return (companyId) =>
-    prisma.contact.findMany({ where: { companyId, deletedAt: null } });
+  return async (companyId) =>
+    (
+      await prisma.contact.findMany({ where: { companyId, deletedAt: null } })
+    ).map(toContactRecord);
 }
 
 export function createListContactsByCompanyAndOwner(
   prisma: PrismaClient,
 ): ListContactsByCompanyAndOwner {
-  return (companyId, ownerId) =>
-    prisma.contact.findMany({
-      where: { companyId, ownerId, deletedAt: null },
-    });
+  return async (companyId, ownerId) =>
+    (
+      await prisma.contact.findMany({
+        where: { companyId, ownerId, deletedAt: null },
+      })
+    ).map(toContactRecord);
 }
 
 export function createUpdateContact(prisma: PrismaClient): UpdateContact {
-  return (id, patch) => prisma.contact.update({ where: { id }, data: patch });
+  return async (id, patch) =>
+    toContactRecord(
+      await prisma.contact.update({ where: { id }, data: patch }),
+    );
 }
 
 export function createDeleteContact(prisma: PrismaClient): DeleteContact {
