@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, apiGet, apiPatch, apiPost } from "./client";
+import { ApiError, apiDelete, apiGet, apiPatch, apiPost } from "./client";
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -146,5 +146,40 @@ describe("apiPatch", () => {
     await expect(
       apiPatch("/companies/1", { name: "New name" }),
     ).rejects.toBeInstanceOf(ApiError);
+  });
+});
+
+describe("apiDelete", () => {
+  it("sends the DELETE method with no body", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(new Response(null, { status: 204 }));
+
+    await apiDelete("/companies/1");
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/companies/1", {
+      method: "DELETE",
+      credentials: "include",
+      headers: {},
+    });
+  });
+
+  it("resolves with undefined on a 204 with no body", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      new Response(null, { status: 204 }),
+    );
+
+    await expect(apiDelete("/companies/1")).resolves.toBeUndefined();
+  });
+
+  it("throws an ApiError on failure, e.g. a 409 with active children", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse(409, { error: "company has active contacts" }),
+    );
+
+    await expect(apiDelete("/companies/1")).rejects.toMatchObject({
+      status: 409,
+      message: "company has active contacts",
+    });
   });
 });

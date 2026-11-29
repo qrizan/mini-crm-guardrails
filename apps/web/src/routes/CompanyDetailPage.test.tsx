@@ -15,10 +15,15 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function CompanyListStub() {
+  return <p>Company list</p>;
+}
+
 function renderPage(id = "1") {
   return render(
     <MemoryRouter initialEntries={[`/companies/${id}`]}>
       <Routes>
+        <Route path="/companies" element={<CompanyListStub />} />
         <Route path="/companies/:id" element={<CompanyDetailPage />} />
       </Routes>
     </MemoryRouter>,
@@ -105,5 +110,61 @@ describe("CompanyDetailPage", () => {
       "/api/companies/1",
       expect.objectContaining({ method: "PATCH" }),
     );
+  });
+
+  it("deletes the company after confirmation and navigates to the company list", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse(200, company))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    renderPage();
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "Acme" });
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByText("Company list")).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/companies/1",
+      expect.objectContaining({ method: "DELETE" }),
+    );
+  });
+
+  it("does not delete when the confirmation is cancelled", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse(200, company));
+
+    renderPage();
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "Acme" });
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole("heading", { name: "Acme" })).toBeInTheDocument();
+  });
+
+  it("shows the backend's error when delete fails, e.g. active contacts", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse(200, company))
+      .mockResolvedValueOnce(
+        jsonResponse(409, { error: "company has active contacts" }),
+      );
+
+    renderPage();
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "Acme" });
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "company has active contacts",
+    );
+    expect(screen.getByRole("heading", { name: "Acme" })).toBeInTheDocument();
   });
 });
