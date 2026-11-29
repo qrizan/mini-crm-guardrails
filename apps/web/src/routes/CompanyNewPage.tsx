@@ -12,8 +12,8 @@ export function CompanyNewPage() {
   }
 
   return (
-    <div>
-      <h1>New company</h1>
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">New company</h1>
       <CompanyForm
         initialValues={{ name: "", website: "", notes: "" }}
         submitLabel="Create"

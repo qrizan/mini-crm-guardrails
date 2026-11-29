@@ -40,20 +40,31 @@ export function ContactListPage() {
   }, [companyId]);
 
   if (status === "loading") {
-    return <p>Loading…</p>;
+    return <p className="p-4">Loading…</p>;
   }
 
   if (status === "error") {
-    return <p role="alert">{error}</p>;
+    return (
+      <p role="alert" className="alert alert-error">
+        {error}
+      </p>
+    );
   }
 
   return (
-    <div>
-      <h1>Contacts</h1>
-      {companyId && (
-        <Link to={`/contacts/new?companyId=${companyId}`}>New contact</Link>
-      )}
-      <ul>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Contacts</h1>
+        {companyId && (
+          <Link
+            to={`/contacts/new?companyId=${companyId}`}
+            className="btn btn-primary btn-sm"
+          >
+            New contact
+          </Link>
+        )}
+      </div>
+      <ul className="menu w-full rounded-box bg-base-100 p-0">
         {contacts.map((contact) => (
           <li key={contact.id}>
             <Link to={`/contacts/${contact.id}`}>{contact.name}</Link>

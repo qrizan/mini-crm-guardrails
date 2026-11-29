@@ -73,7 +73,7 @@ export function ContactDetailPage() {
   }
 
   if (status === "loading") {
-    return <p>Loading…</p>;
+    return <p className="p-4">Loading…</p>;
   }
 
   if (status === "not-found") {
@@ -81,7 +81,11 @@ export function ContactDetailPage() {
   }
 
   if (status === "error") {
-    return <p role="alert">{error}</p>;
+    return (
+      <p role="alert" className="alert alert-error">
+        {error}
+      </p>
+    );
   }
 
   if (!contact) {
@@ -105,27 +109,42 @@ export function ContactDetailPage() {
   }
 
   return (
-    <div>
-      <h1>{contact.name}</h1>
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">{contact.name}</h1>
       <p>Email: {contact.email ?? "—"}</p>
       <p>Phone: {contact.phone ?? "—"}</p>
       <p>Title: {contact.title ?? "—"}</p>
       <p>Notes: {contact.notes ?? "—"}</p>
       <p>Company: {contact.companyId}</p>
-      <button type="button" onClick={() => setEditing(true)}>
-        Edit
-      </button>
-      <button
-        type="button"
-        onClick={() => void handleDelete()}
-        disabled={deleting}
-      >
-        Delete
-      </button>
-      {deleteError && <p role="alert">{deleteError}</p>}
-      <nav>
-        <Link to={`/deals?contactId=${contact.id}`}>Deals</Link>
-        <Link to={`/deals/new?contactId=${contact.id}`}>New deal</Link>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="btn btn-sm"
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleDelete()}
+          disabled={deleting}
+          className="btn btn-sm btn-error"
+        >
+          Delete
+        </button>
+      </div>
+      {deleteError && (
+        <p role="alert" className="alert alert-error">
+          {deleteError}
+        </p>
+      )}
+      <nav className="flex gap-4">
+        <Link to={`/deals?contactId=${contact.id}`} className="link">
+          Deals
+        </Link>
+        <Link to={`/deals/new?contactId=${contact.id}`} className="link">
+          New deal
+        </Link>
       </nav>
     </div>
   );

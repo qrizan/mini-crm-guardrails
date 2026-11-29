@@ -54,15 +54,23 @@ export function DealNewPage() {
   }
 
   if (!contactId) {
-    return <p role="alert">Missing contact.</p>;
+    return (
+      <p role="alert" className="alert alert-error">
+        Missing contact.
+      </p>
+    );
   }
 
   if (status === "loading") {
-    return <p>Loading…</p>;
+    return <p className="p-4">Loading…</p>;
   }
 
   if (status === "error") {
-    return <p role="alert">{error}</p>;
+    return (
+      <p role="alert" className="alert alert-error">
+        {error}
+      </p>
+    );
   }
 
   if (!contact) {
@@ -70,8 +78,8 @@ export function DealNewPage() {
   }
 
   return (
-    <div>
-      <h1>New deal for {contact.name}</h1>
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">New deal for {contact.name}</h1>
       <DealForm
         initialValues={{ title: "", value: 0, stage: "OPEN", notes: "" }}
         submitLabel="Create"

@@ -73,7 +73,7 @@ export function DealDetailPage() {
   }
 
   if (status === "loading") {
-    return <p>Loading…</p>;
+    return <p className="p-4">Loading…</p>;
   }
 
   if (status === "not-found") {
@@ -81,7 +81,11 @@ export function DealDetailPage() {
   }
 
   if (status === "error") {
-    return <p role="alert">{error}</p>;
+    return (
+      <p role="alert" className="alert alert-error">
+        {error}
+      </p>
+    );
   }
 
   if (!deal) {
@@ -104,24 +108,35 @@ export function DealDetailPage() {
   }
 
   return (
-    <div>
-      <h1>{deal.title}</h1>
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">{deal.title}</h1>
       <p>Value: {deal.value}</p>
       <p>Stage: {deal.stage}</p>
       <p>Notes: {deal.notes ?? "—"}</p>
       <p>Contact: {deal.contactId}</p>
       <p>Closed at: {deal.closedAt ?? "—"}</p>
-      <button type="button" onClick={() => setEditing(true)}>
-        Edit
-      </button>
-      <button
-        type="button"
-        onClick={() => void handleDelete()}
-        disabled={deleting}
-      >
-        Delete
-      </button>
-      {deleteError && <p role="alert">{deleteError}</p>}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="btn btn-sm"
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleDelete()}
+          disabled={deleting}
+          className="btn btn-sm btn-error"
+        >
+          Delete
+        </button>
+      </div>
+      {deleteError && (
+        <p role="alert" className="alert alert-error">
+          {deleteError}
+        </p>
+      )}
     </div>
   );
 }
