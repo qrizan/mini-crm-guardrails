@@ -1,0 +1,95 @@
+import { useEffect, useState } from "react";
+import { useParams } from "react-router";
+import { ApiError, apiGet, apiPatch } from "../api/client";
+import type { Deal } from "../deals/Deal";
+import { DealForm, type DealFormValues } from "../deals/DealForm";
+
+export function DealDetailPage() {
+  const { id } = useParams<{ id: string }>();
+  const [status, setStatus] = useState<
+    "loading" | "ready" | "not-found" | "error"
+  >("loading");
+  const [deal, setDeal] = useState<Deal | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+
+    apiGet<Deal>(`/deals/${id}`)
+      .then((result) => {
+        if (active) {
+          setDeal(result);
+          setStatus("ready");
+        }
+      })
+      .catch((err: unknown) => {
+        if (!active) return;
+        if (err instanceof ApiError && err.status === 404) {
+          setStatus("not-found");
+        } else {
+          setError(
+            err instanceof ApiError
+              ? err.message
+              : "Something went wrong. Try again.",
+          );
+          setStatus("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id]);
+
+  async function handleSave(values: DealFormValues) {
+    const updated = await apiPatch<Deal>(`/deals/${id}`, values);
+    setDeal(updated);
+    setEditing(false);
+  }
+
+  if (status === "loading") {
+    return <p>Loading…</p>;
+  }
+
+  if (status === "not-found") {
+    return <p>Deal not found.</p>;
+  }
+
+  if (status === "error") {
+    return <p role="alert">{error}</p>;
+  }
+
+  if (!deal) {
+    return null;
+  }
+
+  if (editing) {
+    return (
+      <DealForm
+        initialValues={{
+          title: deal.title,
+          value: deal.value,
+          stage: deal.stage,
+          notes: deal.notes ?? "",
+        }}
+        submitLabel="Save"
+        onSubmit={handleSave}
+      />
+    );
+  }
+
+  return (
+    <div>
+      <h1>{deal.title}</h1>
+      <p>Value: {deal.value}</p>
+      <p>Stage: {deal.stage}</p>
+      <p>Notes: {deal.notes ?? "—"}</p>
+      <p>Contact: {deal.contactId}</p>
+      <p>Closed at: {deal.closedAt ?? "—"}</p>
+      <button type="button" onClick={() => setEditing(true)}>
+        Edit
+      </button>
+    </div>
+  );
+}
