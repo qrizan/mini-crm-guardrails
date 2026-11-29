@@ -26,11 +26,13 @@ User management (`docs/specs/0006-user-management.md`) lets an Admin create user
 
 Auth UI (`docs/specs/0007-auth-ui.md`, `docs/adr/0005-frontend-architecture.md`) is `apps/web`'s first real screen: a login page, a `CurrentUser` context populated from `GET /auth/me` and kept in sync by login/logout, `react-router` guards that redirect signed-out visitors away from protected routes and signed-in visitors away from `/login`, and a minimal signed-in shell with a logout action. Routing, server state, and component testing choices (`react-router`, a thin `fetch` client, no caching library yet, Testing Library) are recorded in ADR-0005.
 
+Company UI (`docs/specs/0008-company-ui.md`) is the first CRM screen: a list at `/companies`, a create form at `/companies/new`, and a detail page at `/companies/:id` that switches the same shared form in place for editing instead of a separate route. The UI does no client-side role filtering; it renders whatever the API returns, including the generic error an Admin sees from the `403` on every company endpoint. A `404` (unknown id, or a Sales rep's request for another rep's company) renders as "Company not found," matching the backend's intent not to reveal which case it is.
+
 CI runs on every pull request against `main`: install with a frozen lockfile, generate the Prisma client, typecheck, lint, format check, test against a MySQL service container, build, and a secret scan with the same gitleaks version as the pre-commit hook. Dependabot alerts and security updates are enabled. Code scanning (CodeQL) is not: a private repository needs GitHub Advanced Security for it, which needs a paid plan; see `docs/adr/0003-ci-and-api-runtime.md`.
 
 Branch protection on `main` is deferred for the same kind of reason: the GitHub REST API rejects it on a private repository on the Free plan (403, "Upgrade to GitHub Pro or make this repository public to enable this feature"). Until the repository is public or the plan changes, a pull request can be merged without CI passing, and `main` accepts force pushes; see `docs/adr/0003-ci-and-api-runtime.md`.
 
-This covers the scope described at the top of this file: companies, contacts, and deals, with role-based access control, an audit trail, and user management, plus the first screen of the frontend that will sit in front of them. What comes next hasn't been decided yet.
+This covers the scope described at the top of this file: companies, contacts, and deals, with role-based access control, an audit trail, and user management, plus the first two screens of the frontend that will sit in front of them (auth and companies). `Contact` and `Deal` screens come next, same order as the backend.
 
 ## Users
 
