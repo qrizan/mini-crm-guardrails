@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useSearchParams } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ContactDetailPage } from "./ContactDetailPage";
 
@@ -15,10 +15,16 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+function ContactListStub() {
+  const [params] = useSearchParams();
+  return <p>Contact list for company {params.get("companyId")}</p>;
+}
+
 function renderPage(id = "1") {
   return render(
     <MemoryRouter initialEntries={[`/contacts/${id}`]}>
       <Routes>
+        <Route path="/contacts" element={<ContactListStub />} />
         <Route path="/contacts/:id" element={<ContactDetailPage />} />
       </Routes>
     </MemoryRouter>,
@@ -113,6 +119,62 @@ describe("ContactDetailPage", () => {
     expect(fetchMock).toHaveBeenCalledWith(
       "/api/contacts/1",
       expect.objectContaining({ method: "PATCH" }),
+    );
+  });
+
+  it("deletes the contact after confirmation and navigates to its company's contact list", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse(200, contact))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    renderPage();
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "Jane Doe" });
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(
+      await screen.findByText("Contact list for company 42"),
+    ).toBeInTheDocument();
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/contacts/1",
+      expect.objectContaining({ method: "DELETE" }),
+    );
+  });
+
+  it("does not delete when the confirmation is cancelled", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(false);
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse(200, contact));
+
+    renderPage();
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "Jane Doe" });
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the backend's error when delete fails, e.g. active deals", async () => {
+    vi.spyOn(window, "confirm").mockReturnValue(true);
+    vi.spyOn(globalThis, "fetch")
+      .mockResolvedValueOnce(jsonResponse(200, contact))
+      .mockResolvedValueOnce(
+        jsonResponse(409, { error: "contact has active deals" }),
+      );
+
+    renderPage();
+    const user = userEvent.setup();
+    await screen.findByRole("heading", { name: "Jane Doe" });
+
+    await user.click(screen.getByRole("button", { name: "Delete" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "contact has active deals",
     );
   });
 });

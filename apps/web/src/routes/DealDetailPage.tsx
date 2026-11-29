@@ -1,17 +1,20 @@
 import { useEffect, useState } from "react";
-import { useParams } from "react-router";
-import { ApiError, apiGet, apiPatch } from "../api/client";
+import { useNavigate, useParams } from "react-router";
+import { ApiError, apiDelete, apiGet, apiPatch } from "../api/client";
 import type { Deal } from "../deals/Deal";
 import { DealForm, type DealFormValues } from "../deals/DealForm";
 
 export function DealDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
   const [status, setStatus] = useState<
     "loading" | "ready" | "not-found" | "error"
   >("loading");
   const [deal, setDeal] = useState<Deal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -46,6 +49,27 @@ export function DealDetailPage() {
     const updated = await apiPatch<Deal>(`/deals/${id}`, values);
     setDeal(updated);
     setEditing(false);
+  }
+
+  async function handleDelete() {
+    if (!deal) return;
+    if (!window.confirm("Delete this deal? This cannot be undone.")) {
+      return;
+    }
+    setDeleteError(null);
+    setDeleting(true);
+    try {
+      await apiDelete(`/deals/${id}`);
+      void navigate(`/deals?contactId=${deal.contactId}`);
+    } catch (err) {
+      setDeleteError(
+        err instanceof ApiError
+          ? err.message
+          : "Something went wrong. Try again.",
+      );
+    } finally {
+      setDeleting(false);
+    }
   }
 
   if (status === "loading") {
@@ -90,6 +114,14 @@ export function DealDetailPage() {
       <button type="button" onClick={() => setEditing(true)}>
         Edit
       </button>
+      <button
+        type="button"
+        onClick={() => void handleDelete()}
+        disabled={deleting}
+      >
+        Delete
+      </button>
+      {deleteError && <p role="alert">{deleteError}</p>}
     </div>
   );
 }
