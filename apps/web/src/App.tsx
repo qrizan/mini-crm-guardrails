@@ -6,6 +6,9 @@ import { CompanyNewPage } from "./routes/CompanyNewPage";
 import { ContactDetailPage } from "./routes/ContactDetailPage";
 import { ContactListPage } from "./routes/ContactListPage";
 import { ContactNewPage } from "./routes/ContactNewPage";
+import { DealDetailPage } from "./routes/DealDetailPage";
+import { DealListPage } from "./routes/DealListPage";
+import { DealNewPage } from "./routes/DealNewPage";
 import { HomePage } from "./routes/HomePage";
 import { LoginPage } from "./routes/LoginPage";
 import { RequireAuth } from "./routes/RequireAuth";
@@ -27,6 +30,9 @@ export function App() {
             <Route path="/contacts" element={<ContactListPage />} />
             <Route path="/contacts/new" element={<ContactNewPage />} />
             <Route path="/contacts/:id" element={<ContactDetailPage />} />
+            <Route path="/deals" element={<DealListPage />} />
+            <Route path="/deals/new" element={<DealNewPage />} />
+            <Route path="/deals/:id" element={<DealDetailPage />} />
           </Route>
         </Routes>
       </BrowserRouter>

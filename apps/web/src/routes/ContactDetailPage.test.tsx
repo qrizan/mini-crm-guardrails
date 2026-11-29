@@ -52,6 +52,14 @@ describe("ContactDetailPage", () => {
     expect(screen.getByText("Title: CTO")).toBeInTheDocument();
     expect(screen.getByText("Notes: VIP")).toBeInTheDocument();
     expect(screen.getByText("Company: 42")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Deals" })).toHaveAttribute(
+      "href",
+      "/deals?contactId=1",
+    );
+    expect(screen.getByRole("link", { name: "New deal" })).toHaveAttribute(
+      "href",
+      "/deals/new?contactId=1",
+    );
   });
 
   it("shows 'Contact not found.' on a 404", async () => {
