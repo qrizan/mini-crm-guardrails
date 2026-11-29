@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, apiGet, apiPost } from "./client";
+import { ApiError, apiGet, apiPatch, apiPost } from "./client";
 
 function jsonResponse(status: number, body: unknown): Response {
   return new Response(JSON.stringify(body), {
@@ -106,5 +106,45 @@ describe("apiPost", () => {
     );
 
     await expect(apiPost("/auth/logout")).resolves.toBeUndefined();
+  });
+});
+
+describe("apiPatch", () => {
+  it("sends the body as JSON with the PATCH method", async () => {
+    const fetchMock = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(jsonResponse(200, { id: "1" }));
+
+    await apiPatch("/companies/1", { name: "New name" });
+
+    expect(fetchMock).toHaveBeenCalledWith("/api/companies/1", {
+      method: "PATCH",
+      credentials: "include",
+      body: JSON.stringify({ name: "New name" }),
+      headers: { "Content-Type": "application/json" },
+    });
+  });
+
+  it("resolves with the parsed JSON body on success", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse(200, { id: "1", name: "New name" }),
+    );
+
+    const result = await apiPatch<{ id: string; name: string }>(
+      "/companies/1",
+      { name: "New name" },
+    );
+
+    expect(result).toEqual({ id: "1", name: "New name" });
+  });
+
+  it("throws an ApiError on failure", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(
+      jsonResponse(404, { error: "not found" }),
+    );
+
+    await expect(
+      apiPatch("/companies/1", { name: "New name" }),
+    ).rejects.toBeInstanceOf(ApiError);
   });
 });

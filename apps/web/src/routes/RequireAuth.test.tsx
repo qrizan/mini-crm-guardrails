@@ -63,6 +63,10 @@ describe("RequireAuth", () => {
 
     renderWithRoutes();
     expect(screen.getByText("Protected content")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Companies" })).toHaveAttribute(
+      "href",
+      "/companies",
+    );
 
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Log out" }));

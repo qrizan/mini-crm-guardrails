@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from "react-router";
+import { Link, Navigate, Outlet } from "react-router";
 import { useCurrentUser } from "../auth/CurrentUserContext";
 
 export function RequireAuth() {
@@ -15,6 +15,9 @@ export function RequireAuth() {
   return (
     <div>
       <header>
+        <nav>
+          <Link to="/companies">Companies</Link>
+        </nav>
         <span>
           {user.email} ({user.role})
         </span>
