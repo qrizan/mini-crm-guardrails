@@ -54,15 +54,23 @@ export function ContactNewPage() {
   }
 
   if (!companyId) {
-    return <p role="alert">Missing company.</p>;
+    return (
+      <p role="alert" className="alert alert-error">
+        Missing company.
+      </p>
+    );
   }
 
   if (status === "loading") {
-    return <p>Loading…</p>;
+    return <p className="p-4">Loading…</p>;
   }
 
   if (status === "error") {
-    return <p role="alert">{error}</p>;
+    return (
+      <p role="alert" className="alert alert-error">
+        {error}
+      </p>
+    );
   }
 
   if (!company) {
@@ -70,8 +78,8 @@ export function ContactNewPage() {
   }
 
   return (
-    <div>
-      <h1>New contact for {company.name}</h1>
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">New contact for {company.name}</h1>
       <ContactForm
         initialValues={{ name: "", email: "", phone: "", title: "", notes: "" }}
         submitLabel="Create"

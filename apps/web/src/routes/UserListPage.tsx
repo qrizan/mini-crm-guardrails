@@ -37,21 +37,32 @@ export function UserListPage() {
   }, []);
 
   if (status === "loading") {
-    return <p>Loading…</p>;
+    return <p className="p-4">Loading…</p>;
   }
 
   if (status === "error") {
-    return <p role="alert">{error}</p>;
+    return (
+      <p role="alert" className="alert alert-error">
+        {error}
+      </p>
+    );
   }
 
   return (
-    <div>
-      <h1>Users</h1>
-      <Link to="/users/new">New user</Link>
-      <ul>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Users</h1>
+        <Link to="/users/new" className="btn btn-primary btn-sm">
+          New user
+        </Link>
+      </div>
+      <ul className="menu w-full rounded-box bg-base-100 p-0">
         {users.map((user) => (
           <li key={user.id}>
-            <Link to={`/users/${user.id}`}>{user.email}</Link> ({user.role})
+            <div className="flex items-center justify-between">
+              <Link to={`/users/${user.id}`}>{user.email}</Link>{" "}
+              <span className="text-sm opacity-70">({user.role})</span>
+            </div>
           </li>
         ))}
       </ul>

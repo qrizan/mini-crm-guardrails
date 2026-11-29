@@ -57,42 +57,57 @@ export function DealForm({
   }
 
   return (
-    <form onSubmit={(event) => void handleSubmit(event)}>
-      <label>
+    <form
+      onSubmit={(event) => void handleSubmit(event)}
+      className="flex max-w-md flex-col gap-4"
+    >
+      <label className="flex flex-col gap-1 text-sm font-medium">
         Title
         <input
           value={title}
           onChange={(event) => setTitle(event.target.value)}
+          className="input w-full"
         />
       </label>
-      <label>
+      <label className="flex flex-col gap-1 text-sm font-medium">
         Value
         <input
           type="number"
           value={value}
           onChange={(event) => setValue(event.target.value)}
+          className="input w-full"
         />
       </label>
-      <label>
+      <label className="flex flex-col gap-1 text-sm font-medium">
         Stage
         <select
           value={stage}
           onChange={(event) => setStage(event.target.value as DealStage)}
+          className="select w-full"
         >
           <option value="OPEN">OPEN</option>
           <option value="WON">WON</option>
           <option value="LOST">LOST</option>
         </select>
       </label>
-      <label>
+      <label className="flex flex-col gap-1 text-sm font-medium">
         Notes
         <textarea
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
+          className="textarea w-full"
         />
       </label>
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={submitting}>
+      {error && (
+        <p role="alert" className="alert alert-error text-sm">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={submitting}
+        className="btn btn-primary self-start"
+      >
         {submitLabel}
       </button>
     </form>

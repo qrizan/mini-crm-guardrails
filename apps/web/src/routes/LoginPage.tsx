@@ -30,30 +30,47 @@ export function LoginPage() {
   }
 
   return (
-    <form onSubmit={(event) => void handleSubmit(event)}>
-      <h1>Sign in</h1>
-      <label>
-        Email
-        <input
-          type="email"
-          value={email}
-          onChange={(event) => setEmail(event.target.value)}
-          required
-        />
-      </label>
-      <label>
-        Password
-        <input
-          type="password"
-          value={password}
-          onChange={(event) => setPassword(event.target.value)}
-          required
-        />
-      </label>
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={submitting}>
-        Sign in
-      </button>
-    </form>
+    <div className="flex min-h-screen items-center justify-center bg-base-200 p-4">
+      <form
+        onSubmit={(event) => void handleSubmit(event)}
+        className="card w-full max-w-sm bg-base-100 p-6 shadow-md"
+      >
+        <div className="flex flex-col gap-4">
+          <h1 className="text-xl font-bold">Sign in</h1>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Email
+            <input
+              type="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              required
+              className="input w-full"
+            />
+          </label>
+          <label className="flex flex-col gap-1 text-sm font-medium">
+            Password
+            <input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              required
+              className="input w-full"
+            />
+          </label>
+          {error && (
+            <p role="alert" className="alert alert-error text-sm">
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={submitting}
+            className="btn btn-primary"
+          >
+            Sign in
+          </button>
+        </div>
+      </form>
+    </div>
   );
 }

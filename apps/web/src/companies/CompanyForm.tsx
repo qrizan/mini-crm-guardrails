@@ -48,27 +48,44 @@ export function CompanyForm({
   }
 
   return (
-    <form onSubmit={(event) => void handleSubmit(event)}>
-      <label>
+    <form
+      onSubmit={(event) => void handleSubmit(event)}
+      className="flex max-w-md flex-col gap-4"
+    >
+      <label className="flex flex-col gap-1 text-sm font-medium">
         Name
-        <input value={name} onChange={(event) => setName(event.target.value)} />
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          className="input w-full"
+        />
       </label>
-      <label>
+      <label className="flex flex-col gap-1 text-sm font-medium">
         Website
         <input
           value={website}
           onChange={(event) => setWebsite(event.target.value)}
+          className="input w-full"
         />
       </label>
-      <label>
+      <label className="flex flex-col gap-1 text-sm font-medium">
         Notes
         <textarea
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
+          className="textarea w-full"
         />
       </label>
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={submitting}>
+      {error && (
+        <p role="alert" className="alert alert-error text-sm">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={submitting}
+        className="btn btn-primary self-start"
+      >
         {submitLabel}
       </button>
     </form>

@@ -37,18 +37,26 @@ export function CompanyListPage() {
   }, []);
 
   if (status === "loading") {
-    return <p>Loading…</p>;
+    return <p className="p-4">Loading…</p>;
   }
 
   if (status === "error") {
-    return <p role="alert">{error}</p>;
+    return (
+      <p role="alert" className="alert alert-error">
+        {error}
+      </p>
+    );
   }
 
   return (
-    <div>
-      <h1>Companies</h1>
-      <Link to="/companies/new">New company</Link>
-      <ul>
+    <div className="flex flex-col gap-4">
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">Companies</h1>
+        <Link to="/companies/new" className="btn btn-primary btn-sm">
+          New company
+        </Link>
+      </div>
+      <ul className="menu w-full rounded-box bg-base-100 p-0">
         {companies.map((company) => (
           <li key={company.id}>
             <Link to={`/companies/${company.id}`}>{company.name}</Link>

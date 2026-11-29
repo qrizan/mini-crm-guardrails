@@ -72,7 +72,7 @@ export function CompanyDetailPage() {
   }
 
   if (status === "loading") {
-    return <p>Loading…</p>;
+    return <p className="p-4">Loading…</p>;
   }
 
   if (status === "not-found") {
@@ -80,7 +80,11 @@ export function CompanyDetailPage() {
   }
 
   if (status === "error") {
-    return <p role="alert">{error}</p>;
+    return (
+      <p role="alert" className="alert alert-error">
+        {error}
+      </p>
+    );
   }
 
   if (!company) {
@@ -102,24 +106,39 @@ export function CompanyDetailPage() {
   }
 
   return (
-    <div>
-      <h1>{company.name}</h1>
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">{company.name}</h1>
       <p>Website: {company.website ?? "—"}</p>
       <p>Notes: {company.notes ?? "—"}</p>
-      <button type="button" onClick={() => setEditing(true)}>
-        Edit
-      </button>
-      <button
-        type="button"
-        onClick={() => void handleDelete()}
-        disabled={deleting}
-      >
-        Delete
-      </button>
-      {deleteError && <p role="alert">{deleteError}</p>}
-      <nav>
-        <Link to={`/contacts?companyId=${company.id}`}>Contacts</Link>
-        <Link to={`/contacts/new?companyId=${company.id}`}>New contact</Link>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setEditing(true)}
+          className="btn btn-sm"
+        >
+          Edit
+        </button>
+        <button
+          type="button"
+          onClick={() => void handleDelete()}
+          disabled={deleting}
+          className="btn btn-sm btn-error"
+        >
+          Delete
+        </button>
+      </div>
+      {deleteError && (
+        <p role="alert" className="alert alert-error">
+          {deleteError}
+        </p>
+      )}
+      <nav className="flex gap-4">
+        <Link to={`/contacts?companyId=${company.id}`} className="link">
+          Contacts
+        </Link>
+        <Link to={`/contacts/new?companyId=${company.id}`} className="link">
+          New contact
+        </Link>
       </nav>
     </div>
   );

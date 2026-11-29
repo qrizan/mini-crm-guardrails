@@ -32,40 +32,54 @@ export function UserNewPage() {
   }
 
   return (
-    <div>
-      <h1>New user</h1>
-      <form onSubmit={(event) => void handleSubmit(event)}>
-        <label>
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">New user</h1>
+      <form
+        onSubmit={(event) => void handleSubmit(event)}
+        className="flex max-w-md flex-col gap-4"
+      >
+        <label className="flex flex-col gap-1 text-sm font-medium">
           Email
           <input
             type="email"
             value={email}
             onChange={(event) => setEmail(event.target.value)}
             required
+            className="input w-full"
           />
         </label>
-        <label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
           Password
           <input
             type="password"
             value={password}
             onChange={(event) => setPassword(event.target.value)}
             required
+            className="input w-full"
           />
         </label>
-        <label>
+        <label className="flex flex-col gap-1 text-sm font-medium">
           Role
           <select
             value={role}
             onChange={(event) => setRole(event.target.value as Role)}
+            className="select w-full"
           >
             <option value="ADMIN">ADMIN</option>
             <option value="MANAGER">MANAGER</option>
             <option value="SALES">SALES</option>
           </select>
         </label>
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={submitting}>
+        {error && (
+          <p role="alert" className="alert alert-error text-sm">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="btn btn-primary self-start"
+        >
           Create
         </button>
       </form>

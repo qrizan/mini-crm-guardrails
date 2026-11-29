@@ -73,7 +73,7 @@ export function UserDetailPage() {
   }
 
   if (status === "loading") {
-    return <p>Loading…</p>;
+    return <p className="p-4">Loading…</p>;
   }
 
   if (status === "not-found") {
@@ -81,7 +81,11 @@ export function UserDetailPage() {
   }
 
   if (status === "error") {
-    return <p role="alert">{error}</p>;
+    return (
+      <p role="alert" className="alert alert-error">
+        {error}
+      </p>
+    );
   }
 
   if (!user) {
@@ -90,21 +94,33 @@ export function UserDetailPage() {
 
   if (editing) {
     return (
-      <form onSubmit={(event) => void handleSave(event)}>
-        <h1>{user.email}</h1>
-        <label>
+      <form
+        onSubmit={(event) => void handleSave(event)}
+        className="flex max-w-md flex-col gap-4"
+      >
+        <h1 className="text-2xl font-bold">{user.email}</h1>
+        <label className="flex flex-col gap-1 text-sm font-medium">
           Role
           <select
             value={role}
             onChange={(event) => setRole(event.target.value as Role)}
+            className="select w-full"
           >
             <option value="ADMIN">ADMIN</option>
             <option value="MANAGER">MANAGER</option>
             <option value="SALES">SALES</option>
           </select>
         </label>
-        {error && <p role="alert">{error}</p>}
-        <button type="submit" disabled={submitting}>
+        {error && (
+          <p role="alert" className="alert alert-error text-sm">
+            {error}
+          </p>
+        )}
+        <button
+          type="submit"
+          disabled={submitting}
+          className="btn btn-primary self-start"
+        >
           Save
         </button>
       </form>
@@ -112,11 +128,11 @@ export function UserDetailPage() {
   }
 
   return (
-    <div>
-      <h1>{user.email}</h1>
+    <div className="flex flex-col gap-4">
+      <h1 className="text-2xl font-bold">{user.email}</h1>
       <p>Role: {user.role}</p>
       {currentUser && currentUser.id !== user.id && (
-        <button type="button" onClick={startEditing}>
+        <button type="button" onClick={startEditing} className="btn btn-sm">
           Edit
         </button>
       )}

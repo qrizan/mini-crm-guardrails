@@ -52,41 +52,60 @@ export function ContactForm({
   }
 
   return (
-    <form onSubmit={(event) => void handleSubmit(event)}>
-      <label>
+    <form
+      onSubmit={(event) => void handleSubmit(event)}
+      className="flex max-w-md flex-col gap-4"
+    >
+      <label className="flex flex-col gap-1 text-sm font-medium">
         Name
-        <input value={name} onChange={(event) => setName(event.target.value)} />
+        <input
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          className="input w-full"
+        />
       </label>
-      <label>
+      <label className="flex flex-col gap-1 text-sm font-medium">
         Email
         <input
           value={email}
           onChange={(event) => setEmail(event.target.value)}
+          className="input w-full"
         />
       </label>
-      <label>
+      <label className="flex flex-col gap-1 text-sm font-medium">
         Phone
         <input
           value={phone}
           onChange={(event) => setPhone(event.target.value)}
+          className="input w-full"
         />
       </label>
-      <label>
+      <label className="flex flex-col gap-1 text-sm font-medium">
         Title
         <input
           value={title}
           onChange={(event) => setTitle(event.target.value)}
+          className="input w-full"
         />
       </label>
-      <label>
+      <label className="flex flex-col gap-1 text-sm font-medium">
         Notes
         <textarea
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
+          className="textarea w-full"
         />
       </label>
-      {error && <p role="alert">{error}</p>}
-      <button type="submit" disabled={submitting}>
+      {error && (
+        <p role="alert" className="alert alert-error text-sm">
+          {error}
+        </p>
+      )}
+      <button
+        type="submit"
+        disabled={submitting}
+        className="btn btn-primary self-start"
+      >
         {submitLabel}
       </button>
     </form>
