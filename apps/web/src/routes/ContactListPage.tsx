@@ -45,32 +45,51 @@ export function ContactListPage() {
 
   if (status === "error") {
     return (
-      <p role="alert" className="alert alert-error">
-        {error}
-      </p>
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p role="alert" className="alert alert-error">
+            {error}
+          </p>
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Contacts</h1>
-        {companyId && (
-          <Link
-            to={`/contacts/new?companyId=${companyId}`}
-            className="btn btn-primary btn-sm"
-          >
-            New contact
-          </Link>
-        )}
+    <div className="card bg-base-100 shadow-sm">
+      <div className="card-body gap-4">
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold">Contacts</h1>
+          {companyId && (
+            <Link
+              to={`/contacts/new?companyId=${companyId}`}
+              className="btn btn-primary btn-sm"
+            >
+              New contact
+            </Link>
+          )}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="table table-zebra">
+            <thead>
+              <tr>
+                <th>Name</th>
+              </tr>
+            </thead>
+            <tbody>
+              {contacts.map((contact) => (
+                <tr key={contact.id}>
+                  <td>
+                    <Link to={`/contacts/${contact.id}`} className="link">
+                      {contact.name}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <ul className="menu w-full rounded-box bg-base-100 p-0">
-        {contacts.map((contact) => (
-          <li key={contact.id}>
-            <Link to={`/contacts/${contact.id}`}>{contact.name}</Link>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

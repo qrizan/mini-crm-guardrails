@@ -12,13 +12,15 @@ export function CompanyNewPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">New company</h1>
-      <CompanyForm
-        initialValues={{ name: "", website: "", notes: "" }}
-        submitLabel="Create"
-        onSubmit={handleSubmit}
-      />
+    <div className="card bg-base-100 shadow-sm">
+      <div className="card-body gap-4">
+        <h1 className="text-2xl font-bold">New company</h1>
+        <CompanyForm
+          initialValues={{ name: "", website: "", notes: "" }}
+          submitLabel="Create"
+          onSubmit={handleSubmit}
+        />
+      </div>
     </div>
   );
 }

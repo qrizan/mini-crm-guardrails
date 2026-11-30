@@ -42,27 +42,46 @@ export function CompanyListPage() {
 
   if (status === "error") {
     return (
-      <p role="alert" className="alert alert-error">
-        {error}
-      </p>
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p role="alert" className="alert alert-error">
+            {error}
+          </p>
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Companies</h1>
-        <Link to="/companies/new" className="btn btn-primary btn-sm">
-          New company
-        </Link>
+    <div className="card bg-base-100 shadow-sm">
+      <div className="card-body gap-4">
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold">Companies</h1>
+          <Link to="/companies/new" className="btn btn-primary btn-sm">
+            New company
+          </Link>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="table table-zebra">
+            <thead>
+              <tr>
+                <th>Name</th>
+              </tr>
+            </thead>
+            <tbody>
+              {companies.map((company) => (
+                <tr key={company.id}>
+                  <td>
+                    <Link to={`/companies/${company.id}`} className="link">
+                      {company.name}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <ul className="menu w-full rounded-box bg-base-100 p-0">
-        {companies.map((company) => (
-          <li key={company.id}>
-            <Link to={`/companies/${company.id}`}>{company.name}</Link>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

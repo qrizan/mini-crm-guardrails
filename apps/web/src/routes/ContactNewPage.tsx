@@ -55,9 +55,13 @@ export function ContactNewPage() {
 
   if (!companyId) {
     return (
-      <p role="alert" className="alert alert-error">
-        Missing company.
-      </p>
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p role="alert" className="alert alert-error">
+            Missing company.
+          </p>
+        </div>
+      </div>
     );
   }
 
@@ -67,9 +71,13 @@ export function ContactNewPage() {
 
   if (status === "error") {
     return (
-      <p role="alert" className="alert alert-error">
-        {error}
-      </p>
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p role="alert" className="alert alert-error">
+            {error}
+          </p>
+        </div>
+      </div>
     );
   }
 
@@ -78,13 +86,21 @@ export function ContactNewPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">New contact for {company.name}</h1>
-      <ContactForm
-        initialValues={{ name: "", email: "", phone: "", title: "", notes: "" }}
-        submitLabel="Create"
-        onSubmit={handleSubmit}
-      />
+    <div className="card bg-base-100 shadow-sm">
+      <div className="card-body gap-4">
+        <h1 className="text-2xl font-bold">New contact for {company.name}</h1>
+        <ContactForm
+          initialValues={{
+            name: "",
+            email: "",
+            phone: "",
+            title: "",
+            notes: "",
+          }}
+          submitLabel="Create"
+          onSubmit={handleSubmit}
+        />
+      </div>
     </div>
   );
 }

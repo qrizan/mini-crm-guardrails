@@ -37,11 +37,11 @@ describe("UserListPage", () => {
       name: "jane@acme.test",
     });
     expect(janeLink).toHaveAttribute("href", "/users/1");
-    expect(janeLink.closest("li")).toHaveTextContent("jane@acme.test (ADMIN)");
+    expect(janeLink.closest("tr")).toHaveTextContent("ADMIN");
 
     const johnLink = screen.getByRole("link", { name: "john@acme.test" });
     expect(johnLink).toHaveAttribute("href", "/users/2");
-    expect(johnLink.closest("li")).toHaveTextContent("john@acme.test (SALES)");
+    expect(johnLink.closest("tr")).toHaveTextContent("SALES");
   });
 
   it("links to the create-user page", async () => {

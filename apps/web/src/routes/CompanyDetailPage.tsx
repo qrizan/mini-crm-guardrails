@@ -76,14 +76,24 @@ export function CompanyDetailPage() {
   }
 
   if (status === "not-found") {
-    return <p>Company not found.</p>;
+    return (
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p>Company not found.</p>
+        </div>
+      </div>
+    );
   }
 
   if (status === "error") {
     return (
-      <p role="alert" className="alert alert-error">
-        {error}
-      </p>
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p role="alert" className="alert alert-error">
+            {error}
+          </p>
+        </div>
+      </div>
     );
   }
 
@@ -93,53 +103,60 @@ export function CompanyDetailPage() {
 
   if (editing) {
     return (
-      <CompanyForm
-        initialValues={{
-          name: company.name,
-          website: company.website ?? "",
-          notes: company.notes ?? "",
-        }}
-        submitLabel="Save"
-        onSubmit={handleSave}
-      />
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <CompanyForm
+            initialValues={{
+              name: company.name,
+              website: company.website ?? "",
+              notes: company.notes ?? "",
+            }}
+            submitLabel="Save"
+            onSubmit={handleSave}
+          />
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{company.name}</h1>
-      <p>Website: {company.website ?? "—"}</p>
-      <p>Notes: {company.notes ?? "—"}</p>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="btn btn-sm"
-        >
-          Edit
-        </button>
-        <button
-          type="button"
-          onClick={() => void handleDelete()}
-          disabled={deleting}
-          className="btn btn-sm btn-error"
-        >
-          Delete
-        </button>
+    <div className="card bg-base-100 shadow-sm">
+      <div className="card-body gap-4">
+        <h1 className="text-2xl font-bold">{company.name}</h1>
+        <p>Website: {company.website ?? "—"}</p>
+        <p>Notes: {company.notes ?? "—"}</p>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="btn btn-sm"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDelete()}
+            disabled={deleting}
+            className="btn btn-sm btn-error"
+          >
+            Delete
+          </button>
+        </div>
+        {deleteError && (
+          <p role="alert" className="alert alert-error">
+            {deleteError}
+          </p>
+        )}
+        <div className="divider my-0" />
+        <nav className="flex gap-4">
+          <Link to={`/contacts?companyId=${company.id}`} className="link">
+            Contacts
+          </Link>
+          <Link to={`/contacts/new?companyId=${company.id}`} className="link">
+            New contact
+          </Link>
+        </nav>
       </div>
-      {deleteError && (
-        <p role="alert" className="alert alert-error">
-          {deleteError}
-        </p>
-      )}
-      <nav className="flex gap-4">
-        <Link to={`/contacts?companyId=${company.id}`} className="link">
-          Contacts
-        </Link>
-        <Link to={`/contacts/new?companyId=${company.id}`} className="link">
-          New contact
-        </Link>
-      </nav>
     </div>
   );
 }

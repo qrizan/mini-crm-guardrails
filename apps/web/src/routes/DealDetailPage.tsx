@@ -77,14 +77,24 @@ export function DealDetailPage() {
   }
 
   if (status === "not-found") {
-    return <p>Deal not found.</p>;
+    return (
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p>Deal not found.</p>
+        </div>
+      </div>
+    );
   }
 
   if (status === "error") {
     return (
-      <p role="alert" className="alert alert-error">
-        {error}
-      </p>
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p role="alert" className="alert alert-error">
+            {error}
+          </p>
+        </div>
+      </div>
     );
   }
 
@@ -94,49 +104,55 @@ export function DealDetailPage() {
 
   if (editing) {
     return (
-      <DealForm
-        initialValues={{
-          title: deal.title,
-          value: deal.value,
-          stage: deal.stage,
-          notes: deal.notes ?? "",
-        }}
-        submitLabel="Save"
-        onSubmit={handleSave}
-      />
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <DealForm
+            initialValues={{
+              title: deal.title,
+              value: deal.value,
+              stage: deal.stage,
+              notes: deal.notes ?? "",
+            }}
+            submitLabel="Save"
+            onSubmit={handleSave}
+          />
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{deal.title}</h1>
-      <p>Value: {deal.value}</p>
-      <p>Stage: {deal.stage}</p>
-      <p>Notes: {deal.notes ?? "—"}</p>
-      <p>Contact: {deal.contactId}</p>
-      <p>Closed at: {deal.closedAt ?? "—"}</p>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="btn btn-sm"
-        >
-          Edit
-        </button>
-        <button
-          type="button"
-          onClick={() => void handleDelete()}
-          disabled={deleting}
-          className="btn btn-sm btn-error"
-        >
-          Delete
-        </button>
+    <div className="card bg-base-100 shadow-sm">
+      <div className="card-body gap-4">
+        <h1 className="text-2xl font-bold">{deal.title}</h1>
+        <p>Value: {deal.value}</p>
+        <p>Stage: {deal.stage}</p>
+        <p>Notes: {deal.notes ?? "—"}</p>
+        <p>Contact: {deal.contactId}</p>
+        <p>Closed at: {deal.closedAt ?? "—"}</p>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="btn btn-sm"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDelete()}
+            disabled={deleting}
+            className="btn btn-sm btn-error"
+          >
+            Delete
+          </button>
+        </div>
+        {deleteError && (
+          <p role="alert" className="alert alert-error">
+            {deleteError}
+          </p>
+        )}
       </div>
-      {deleteError && (
-        <p role="alert" className="alert alert-error">
-          {deleteError}
-        </p>
-      )}
     </div>
   );
 }
