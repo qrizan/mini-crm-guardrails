@@ -4,26 +4,39 @@ The real process used to build every feature in `docs/changelog.md`. Not the ide
 
 ## The agent
 
-Claude Code: an agentic AI coding assistant with direct tool access. It reads and edits files, runs shell commands, uses git and `gh`, and calls other tools on its own. Not an autocomplete box. It wrote most of the code here. Everything below exists because of that.
+Claude Code: an agentic AI coding assistant with direct tool access. It reads and edits files, runs shell commands, uses git and `gh`, and calls other tools on its own. Not an autocomplete box. It wrote most of the code here, and drafted the specs, ADRs, and docs that guided it. Everything below exists because of that.
 
 ## The cycle
 
 ```mermaid
-flowchart LR
-    A[Spec] --> B["ADR\n(if a tooling/arch\ndecision is involved)"]
-    B --> C["Test\n(written first, seen failing)"]
-    C --> D["Implementation\n(agent writes it,\nhuman reads the diff)"]
-    D --> E["Local gates\ntypecheck · lint\nformat:check · test"]
-    E --> F["Manual demo\n(real app, not just green tests)"]
-    F --> G[Pull request]
-    G --> H["CI\n(same gates, real commit)"]
-    H --> I[Human merges]
-    I --> J[Docs updated]
+sequenceDiagram
+    participant Human
+    participant Agent as AI agent
+    participant CI
+
+    Agent->>Human: Drafts the spec
+    Human->>Human: Reviews, approves
+    opt tooling or architecture decision
+        Agent->>Human: Drafts the ADR
+        Human->>Human: Reviews, approves
+    end
+    Agent->>Agent: Writes the test (sees it fail)
+    Agent->>Agent: Implements
+    Agent->>Human: Hands over the diff
+    Human->>Human: Reads the diff
+    Human->>Human: Runs local gates (typecheck, lint, format:check, test)
+    Human->>Human: Manual demo (real app, not just green tests)
+    Human->>CI: Opens the pull request
+    CI->>CI: Re-runs the same gates on the real commit
+    Human->>Human: Merges
+    Agent->>Agent: Updates the docs
 ```
+
+Who does what, at a glance: the agent drafts, every time (spec, ADR, test, implementation, docs). The human reviews, approves, and executes every command along the way.
 
 ## Commands, end to end
 
-What steps F through I above actually look like, run from the repository root:
+What the steps from local gates to merge above actually look like, run from the repository root:
 
 ```bash
 # local gates, before anything is called done
@@ -57,6 +70,10 @@ None of this is run by the agent. It prints these commands; a human runs each on
 The pre-commit hook (gitleaks, `prettier --check`, `eslint`) checks the **working tree at the moment it runs**, not the index actually being committed. Stage a file, then let an editor's format-on-save touch it again before commit, and the hook validates the newer on-disk version while the _older, staged_ version is what actually gets committed.
 
 This happened for real, not just in theory. `docs/specs/0016-visual-polish.md` (PR #22) was committed in a non-compliant state while the hook kept passing, because the disk copy kept getting silently corrected after staging. CI, which checks out the real committed blob, caught it. This exact gap was predicted in `docs/adr/0002-pre-commit-checks.md` before it happened.
+
+![CI catching the non-compliant commit from spec-0016, PR 22, that the pre-commit hook missed](screenshots/ci-failed.png)
+
+![The same pipeline passing: typecheck, lint, format check, test, build, secret scan](screenshots/ci-success.png)
 
 ## Incident: the agent broke its own rule
 

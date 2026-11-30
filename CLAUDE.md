@@ -1,4 +1,4 @@
-# mini-crm
+# mini-crm-guardrails
 
 ## Summary
 
@@ -41,6 +41,7 @@ Run from the repository root. Requires Node.js 24. Written and tested with Claud
 ## Working rules
 
 - Non-trivial task: explore and write a plan first, then wait for approval.
+- Agent never runs commands directly, including read-only ones like `git diff` or `gh pr checks`; it prints the exact command and a human runs it.
 - Write and run the test first. DO NOT change or delete an existing test without permission.
 - Do not add a new dependency without permission.
 - Keep changes small and focused; refactoring goes in a separate commit.

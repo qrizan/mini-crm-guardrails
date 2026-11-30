@@ -1,6 +1,6 @@
 # Changelog
 
-mini-crm's build log: every feature, in the order it was built, with the reasoning behind each one. For the current overview, see [README.md](../README.md); for the process used to build all of this, see [WORKFLOW.md](../WORKFLOW.md).
+This repo's build log: every feature, in the order it was built, with the reasoning behind each one. For the current overview, see [README.md](../README.md); for the process used to build all of this, see [WORKFLOW.md](WORKFLOW.md).
 
 ## Status
 

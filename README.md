@@ -1,12 +1,12 @@
-# mini-crm
+# mini-crm-guardrails
 
-A small, single-tenant CRM for companies, contacts, and deals, built almost entirely by an AI coding agent, as a practical case study in doing that with real guardrails.
+This is a small, single-tenant CRM (companies, contacts, deals) built almost entirely by an AI coding agent, documented here as a practical case study in doing that with real guardrails.
 
 ## What this is
 
-- A personal learning / portfolio project, not a product, not meant for production use.
-- No license granted to reuse the code as-is. The code is here to read, not to run as a service.
-- What's actually useful here: the workflow, not the CRM. See [WORKFLOW.md](WORKFLOW.md).
+- A small CRM (companies, contacts, deals, RBAC, audit trail) built almost entirely by an AI coding agent, under a workflow meant to catch what the AI gets wrong before it ships.
+- A personal learning / portfolio project: not running anywhere, not meant for production use.
+- What's actually useful here: the workflow and the decisions behind it, not the CRM itself. See [WORKFLOW.md](docs/WORKFLOW.md).
 
 ## Why
 
@@ -15,27 +15,32 @@ AI can write code fast, but it can also be confidently wrong: missing a check, c
 | Risk                        | Gate                                             | Runs where          |
 | --------------------------- | ------------------------------------------------ | ------------------- |
 | Bad formatting              | Prettier                                         | pre-commit, then CI |
-| Lint / type errors          | ESLint, `tsc`                                    | pre-commit, then CI |
+| Lint errors                 | ESLint                                           | pre-commit, then CI |
+| Type errors                 | `tsc`                                            | local, then CI      |
 | Leaked secrets              | gitleaks                                         | pre-commit, then CI |
 | Broken behavior             | Vitest, written before the implementation        | local, then CI      |
 | Missing authorization check | human reads the diff and the reviewed spec first | before merge        |
 
-Each gate runs **twice**: once locally, in the pre-commit hook, and again in CI against the commit that actually landed. The local run has a real blind spot (it checks the working tree, not what's actually staged, see `WORKFLOW.md`), so CI is what actually guarantees the gate held.
+Each gate runs **twice**: the pre-commit hook catches formatting, lint, and secrets automatically; typecheck and tests are run manually first (see `docs/WORKFLOW.md`). CI then re-runs everything against the commit that actually landed. The pre-commit hook has a real blind spot too (it checks the working tree, not what's actually staged), so CI is what actually guarantees every gate held.
 
 ## How it was built
 
 ```mermaid
-flowchart LR
-    A["Spec + ADR\n(human reviews)"] --> B["Test written first"]
-    B --> C["AI implements"]
-    C --> D["Gates: typecheck · lint\nformat · test"]
-    D --> E["Manual demo"]
-    E --> F["Pull request"]
-    F --> G["CI re-runs gates\non the real commit"]
-    G --> H["Human merges"]
+sequenceDiagram
+    participant Human
+    participant Agent as AI agent
+    participant CI
+
+    Agent->>Human: Spec + ADR draft
+    Human->>Human: Reviews, approves
+    Agent->>Agent: Test, then implementation
+    Human->>Human: Reads the diff, runs the gates, demos it
+    Human->>CI: Pull request
+    CI->>CI: Re-runs the gates on the real commit
+    Human->>Human: Merges
 ```
 
-The full set of working rules behind this diagram, including why the agent never runs its own commands, and the one time it broke that rule anyway, is in [WORKFLOW.md](WORKFLOW.md).
+The full set of working rules behind this diagram, including why the agent never runs its own commands, and the one time it broke that rule anyway, is in [WORKFLOW.md](docs/WORKFLOW.md).
 
 ## Features
 
@@ -48,10 +53,14 @@ The full set of working rules behind this diagram, including why the agent never
 - `apps/api` and `apps/web` containerized, non-root, on segmented Docker networks
 - `@fastify/helmet`, rate-limited login, secret scanning in pre-commit and CI
 
+![Admin view: user management with role assignment](docs/screenshots/admin.png)
+
+![Sales view: scoped to the company you own](docs/screenshots/sales.png)
+
 ## Structure
 
 ```
-mini-crm/
+mini-crm-guardrails/
 ├── apps/
 │   ├── api/                  Fastify + Prisma + MySQL
 │   │   └── src/
@@ -69,10 +78,16 @@ mini-crm/
 │           └── api/              fetch client
 ├── docs/
 │   ├── adr/              architecture decisions
+│   ├── api/               API contract (empty)
 │   ├── specs/             one spec per feature, written before it was built
-│   └── changelog.md       build log, in order
+│   ├── screenshots/       images used in these docs
+│   ├── ai-policy.md       AI usage policy
+│   ├── changelog.md       build log, in order
+│   ├── WORKFLOW.md        the real build process
+│   ├── SECURITY.md        what security measures exist
+│   └── DEPLOYMENT.md      Docker Compose setup
 ├── compose.yaml           db + api + web
-└── CLAUDE.md               commands, gotchas, working rules
+└── CLAUDE.md              commands, gotchas, working rules
 ```
 
 ## Stack
@@ -85,7 +100,7 @@ mini-crm/
 | Styling        | Tailwind CSS, DaisyUI    |
 | Repository     | pnpm workspaces monorepo |
 
-Full rationale in `docs/adr/0001-baseline-stack.md`. Fixed, changeable only with a new ADR: layered backend (business logic never imports the framework or the ORM), one API contract for both apps, every dependency mature and justified.
+Full rationale in `docs/adr/0001-baseline-stack.md`. These are fixed: layered backend (business logic never imports the framework or the ORM), one API contract for both apps, every dependency mature and justified. Changing any of them needs a new ADR.
 
 ## Roles
 
@@ -109,22 +124,22 @@ pnpm dev                              # apps/api
 pnpm --filter @mini-crm/web dev       # apps/web, separate terminal
 ```
 
-Full command reference and gotchas: `CLAUDE.md`. Running it fully containerized: `DEPLOYMENT.md`.
+Full command reference and gotchas: `CLAUDE.md`. Running it fully containerized: `docs/DEPLOYMENT.md`.
 
 ## Docs
 
-| File                | What's in it                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------- |
-| `WORKFLOW.md`       | The real build process, including what broke, and the actual commands used to ship a change |
-| `SECURITY.md`       | What security measures exist, and what doesn't                                              |
-| `DEPLOYMENT.md`     | Docker Compose setup and the commands used                                                  |
-| `CLAUDE.md`         | Commands, gotchas, working rules                                                            |
-| `docs/ai-policy.md` | AI usage policy                                                                             |
-| `docs/changelog.md` | Build log, feature by feature                                                               |
-| `docs/adr/`         | Architecture decisions                                                                      |
-| `docs/specs/`       | Feature specs                                                                               |
-| `docs/api/`         | API contract (empty)                                                                        |
+| File                 | What's in it                                                                                |
+| -------------------- | ------------------------------------------------------------------------------------------- |
+| `docs/WORKFLOW.md`   | The real build process, including what broke, and the actual commands used to ship a change |
+| `docs/SECURITY.md`   | What security measures exist, and what doesn't                                              |
+| `docs/DEPLOYMENT.md` | Docker Compose setup and the commands used                                                  |
+| `CLAUDE.md`          | Commands, gotchas, working rules                                                            |
+| `docs/ai-policy.md`  | AI usage policy                                                                             |
+| `docs/changelog.md`  | Build log, feature by feature                                                               |
+| `docs/adr/`          | Architecture decisions                                                                      |
+| `docs/specs/`        | Feature specs                                                                               |
+| `docs/api/`          | API contract (empty)                                                                        |
 
 ## Status
 
-Everything above is built. Two things left open on purpose: `User` deactivation, and branch protection plus CodeQL (blocked by GitHub plan limits on a private repo). Details in `docs/changelog.md`.
+Everything above is built. Two things left open on purpose: `User` deactivation, and branch protection plus CodeQL (blocked by GitHub plan limits on a private repo) — details in `docs/changelog.md`. Accepted security trade-offs (not pending, by design) are listed separately in `docs/SECURITY.md`.
