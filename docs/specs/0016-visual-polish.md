@@ -26,7 +26,7 @@ This spec is the design brief ADR-0006 deferred: a concrete, uniform visual trea
    - `gap-1` between a `label`'s text and its input.
    - `gap-4` between fields in a form, and between a page's header row and its content.
    - `gap-8` (or a `divider`) between distinct sections on the same page (e.g. a company's details and its "Contacts" links on `CompanyDetailPage`).
-   This replaces the current mix of `gap-4`/`p-4`/`p-6`/`mr-4` chosen per screen.
+     This replaces the current mix of `gap-4`/`p-4`/`p-6`/`mr-4` chosen per screen.
 
 4. **Lists become tables.** `CompanyListPage`, `ContactListPage`, `DealListPage`, and `UserListPage` replace their `ul.menu` with a DaisyUI `table table-zebra` inside the new card surface, one column per field already shown today (e.g. Users: Email, Role) plus the existing "New …" action — no new columns or data.
 
@@ -34,7 +34,7 @@ This spec is the design brief ADR-0006 deferred: a concrete, uniform visual trea
    - The app name ("Mini CRM") as a fixed label on the left, before the section links.
    - An active-link indication for whichever section (`/companies`, `/contacts`, `/deals`, `/users`) matches the current route, using `react-router`'s `NavLink` instead of `Link`.
    - Consistent horizontal padding and spacing in the user/logout cluster, per the spacing scale above.
-   This is a legibility fix to the existing nav, not a redesign — no new links, no sidebar, no dashboard.
+     This is a legibility fix to the existing nav, not a redesign — no new links, no sidebar, no dashboard.
 
 6. **Alerts live on the same surface as content.** The `role="alert"` error banners (login/form errors, delete errors, the `/companies` "forbidden" response, not-found states) render inside the same card surface as normal content, not as a bare full-width banner alone on an otherwise empty page.
 
