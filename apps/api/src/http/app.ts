@@ -1,4 +1,6 @@
 import fastifyCookie from "@fastify/cookie";
+import fastifyHelmet from "@fastify/helmet";
+import fastifyRateLimit from "@fastify/rate-limit";
 import fastifySession from "@fastify/session";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
 import packageJson from "../../package.json" with { type: "json" };
@@ -270,6 +272,11 @@ const listAuditLogQuerySchema = {
 export function buildApp(options: BuildAppOptions) {
   const app = Fastify();
 
+  app.register(fastifyHelmet);
+  // global: false so rate limiting only applies to routes that opt in via
+  // their own `config.rateLimit` (just POST /auth/login, below).
+  app.register(fastifyRateLimit, { global: false });
+
   app.register(fastifyCookie);
   app.register(fastifySession, {
     secret: options.sessionSecret,
@@ -311,21 +318,36 @@ export function buildApp(options: BuildAppOptions) {
     reply.send({ status: "ok", version: packageJson.version }),
   );
 
-  app.post<{ Body: { email: string; password: string } }>(
-    "/auth/login",
-    { schema: { body: loginBodySchema } },
-    async (request, reply) => {
-      const { email, password } = request.body;
-      const user = await authenticate(options.findUserByEmail, email, password);
+  // @fastify/rate-limit wires itself into a route via an `onRoute` hook,
+  // which runs synchronously at route-registration time (fastify/lib/route.js).
+  // Since that plugin's own registration is deferred (avvio's boot queue),
+  // defining this route in the same synchronous pass as `app.register`
+  // above would compile it before the hook is attached. `app.after` defers
+  // this route's registration until the rate-limit plugin has loaded.
+  app.after(() => {
+    app.post<{ Body: { email: string; password: string } }>(
+      "/auth/login",
+      {
+        schema: { body: loginBodySchema },
+        config: { rateLimit: { max: 10, timeWindow: "1 minute" } },
+      },
+      async (request, reply) => {
+        const { email, password } = request.body;
+        const user = await authenticate(
+          options.findUserByEmail,
+          email,
+          password,
+        );
 
-      if (!user) {
-        return reply.code(401).send({ error: "invalid email or password" });
-      }
+        if (!user) {
+          return reply.code(401).send({ error: "invalid email or password" });
+        }
 
-      request.session.userId = user.id;
-      return reply.send(user);
-    },
-  );
+        request.session.userId = user.id;
+        return reply.send(user);
+      },
+    );
+  });
 
   app.post("/auth/logout", async (request, reply) => {
     await request.session.destroy();

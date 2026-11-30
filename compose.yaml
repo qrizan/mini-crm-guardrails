@@ -11,6 +11,49 @@ services:
     volumes:
       - mysql-data:/var/lib/mysql
       - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    networks:
+      - backend
+
+  api:
+    build:
+      context: .
+      dockerfile: apps/api/Dockerfile
+    depends_on:
+      - db
+    environment:
+      DATABASE_URL: mysql://app:${MYSQL_PASSWORD}@db:3306/mini_crm_dev?allowPublicKeyRetrieval=true
+      SESSION_SECRET: ${SESSION_SECRET}
+      # Fastify must bind every interface, not just loopback, to be
+      # reachable from the `web` container's nginx proxy.
+      HOST: 0.0.0.0
+    networks:
+      - backend
+      - frontend
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - frontend
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+
+# db is reachable only from api; web never touches it at the network
+# layer, not just by application convention (docs/adr/0007).
+networks:
+  backend: {}
+  frontend: {}
 
 volumes:
   mysql-data:
