@@ -55,9 +55,13 @@ export function DealNewPage() {
 
   if (!contactId) {
     return (
-      <p role="alert" className="alert alert-error">
-        Missing contact.
-      </p>
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p role="alert" className="alert alert-error">
+            Missing contact.
+          </p>
+        </div>
+      </div>
     );
   }
 
@@ -67,9 +71,13 @@ export function DealNewPage() {
 
   if (status === "error") {
     return (
-      <p role="alert" className="alert alert-error">
-        {error}
-      </p>
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p role="alert" className="alert alert-error">
+            {error}
+          </p>
+        </div>
+      </div>
     );
   }
 
@@ -78,13 +86,15 @@ export function DealNewPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">New deal for {contact.name}</h1>
-      <DealForm
-        initialValues={{ title: "", value: 0, stage: "OPEN", notes: "" }}
-        submitLabel="Create"
-        onSubmit={handleSubmit}
-      />
+    <div className="card bg-base-100 shadow-sm">
+      <div className="card-body gap-4">
+        <h1 className="text-2xl font-bold">New deal for {contact.name}</h1>
+        <DealForm
+          initialValues={{ title: "", value: 0, stage: "OPEN", notes: "" }}
+          submitLabel="Create"
+          onSubmit={handleSubmit}
+        />
+      </div>
     </div>
   );
 }

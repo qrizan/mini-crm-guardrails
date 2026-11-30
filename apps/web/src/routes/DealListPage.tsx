@@ -45,32 +45,51 @@ export function DealListPage() {
 
   if (status === "error") {
     return (
-      <p role="alert" className="alert alert-error">
-        {error}
-      </p>
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p role="alert" className="alert alert-error">
+            {error}
+          </p>
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold">Deals</h1>
-        {contactId && (
-          <Link
-            to={`/deals/new?contactId=${contactId}`}
-            className="btn btn-primary btn-sm"
-          >
-            New deal
-          </Link>
-        )}
+    <div className="card bg-base-100 shadow-sm">
+      <div className="card-body gap-4">
+        <div className="flex items-center justify-between">
+          <h1 className="text-2xl font-bold">Deals</h1>
+          {contactId && (
+            <Link
+              to={`/deals/new?contactId=${contactId}`}
+              className="btn btn-primary btn-sm"
+            >
+              New deal
+            </Link>
+          )}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="table table-zebra">
+            <thead>
+              <tr>
+                <th>Title</th>
+              </tr>
+            </thead>
+            <tbody>
+              {deals.map((deal) => (
+                <tr key={deal.id}>
+                  <td>
+                    <Link to={`/deals/${deal.id}`} className="link">
+                      {deal.title}
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
-      <ul className="menu w-full rounded-box bg-base-100 p-0">
-        {deals.map((deal) => (
-          <li key={deal.id}>
-            <Link to={`/deals/${deal.id}`}>{deal.title}</Link>
-          </li>
-        ))}
-      </ul>
     </div>
   );
 }

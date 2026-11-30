@@ -77,14 +77,24 @@ export function UserDetailPage() {
   }
 
   if (status === "not-found") {
-    return <p>User not found.</p>;
+    return (
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p>User not found.</p>
+        </div>
+      </div>
+    );
   }
 
   if (status === "error") {
     return (
-      <p role="alert" className="alert alert-error">
-        {error}
-      </p>
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p role="alert" className="alert alert-error">
+            {error}
+          </p>
+        </div>
+      </div>
     );
   }
 
@@ -94,48 +104,54 @@ export function UserDetailPage() {
 
   if (editing) {
     return (
-      <form
-        onSubmit={(event) => void handleSave(event)}
-        className="flex max-w-md flex-col gap-4"
-      >
-        <h1 className="text-2xl font-bold">{user.email}</h1>
-        <label className="flex flex-col gap-1 text-sm font-medium">
-          Role
-          <select
-            value={role}
-            onChange={(event) => setRole(event.target.value as Role)}
-            className="select w-full"
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <form
+            onSubmit={(event) => void handleSave(event)}
+            className="flex max-w-md flex-col gap-4"
           >
-            <option value="ADMIN">ADMIN</option>
-            <option value="MANAGER">MANAGER</option>
-            <option value="SALES">SALES</option>
-          </select>
-        </label>
-        {error && (
-          <p role="alert" className="alert alert-error text-sm">
-            {error}
-          </p>
-        )}
-        <button
-          type="submit"
-          disabled={submitting}
-          className="btn btn-primary self-start"
-        >
-          Save
-        </button>
-      </form>
+            <h1 className="text-2xl font-bold">{user.email}</h1>
+            <label className="flex flex-col gap-1 text-sm font-medium">
+              Role
+              <select
+                value={role}
+                onChange={(event) => setRole(event.target.value as Role)}
+                className="select w-full"
+              >
+                <option value="ADMIN">ADMIN</option>
+                <option value="MANAGER">MANAGER</option>
+                <option value="SALES">SALES</option>
+              </select>
+            </label>
+            {error && (
+              <p role="alert" className="alert alert-error text-sm">
+                {error}
+              </p>
+            )}
+            <button
+              type="submit"
+              disabled={submitting}
+              className="btn btn-primary self-start"
+            >
+              Save
+            </button>
+          </form>
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{user.email}</h1>
-      <p>Role: {user.role}</p>
-      {currentUser && currentUser.id !== user.id && (
-        <button type="button" onClick={startEditing} className="btn btn-sm">
-          Edit
-        </button>
-      )}
+    <div className="card bg-base-100 shadow-sm">
+      <div className="card-body gap-4">
+        <h1 className="text-2xl font-bold">{user.email}</h1>
+        <p>Role: {user.role}</p>
+        {currentUser && currentUser.id !== user.id && (
+          <button type="button" onClick={startEditing} className="btn btn-sm">
+            Edit
+          </button>
+        )}
+      </div>
     </div>
   );
 }

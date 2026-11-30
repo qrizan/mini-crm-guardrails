@@ -77,14 +77,24 @@ export function ContactDetailPage() {
   }
 
   if (status === "not-found") {
-    return <p>Contact not found.</p>;
+    return (
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p>Contact not found.</p>
+        </div>
+      </div>
+    );
   }
 
   if (status === "error") {
     return (
-      <p role="alert" className="alert alert-error">
-        {error}
-      </p>
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <p role="alert" className="alert alert-error">
+            {error}
+          </p>
+        </div>
+      </div>
     );
   }
 
@@ -94,58 +104,65 @@ export function ContactDetailPage() {
 
   if (editing) {
     return (
-      <ContactForm
-        initialValues={{
-          name: contact.name,
-          email: contact.email ?? "",
-          phone: contact.phone ?? "",
-          title: contact.title ?? "",
-          notes: contact.notes ?? "",
-        }}
-        submitLabel="Save"
-        onSubmit={handleSave}
-      />
+      <div className="card bg-base-100 shadow-sm">
+        <div className="card-body">
+          <ContactForm
+            initialValues={{
+              name: contact.name,
+              email: contact.email ?? "",
+              phone: contact.phone ?? "",
+              title: contact.title ?? "",
+              notes: contact.notes ?? "",
+            }}
+            submitLabel="Save"
+            onSubmit={handleSave}
+          />
+        </div>
+      </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <h1 className="text-2xl font-bold">{contact.name}</h1>
-      <p>Email: {contact.email ?? "—"}</p>
-      <p>Phone: {contact.phone ?? "—"}</p>
-      <p>Title: {contact.title ?? "—"}</p>
-      <p>Notes: {contact.notes ?? "—"}</p>
-      <p>Company: {contact.companyId}</p>
-      <div className="flex gap-2">
-        <button
-          type="button"
-          onClick={() => setEditing(true)}
-          className="btn btn-sm"
-        >
-          Edit
-        </button>
-        <button
-          type="button"
-          onClick={() => void handleDelete()}
-          disabled={deleting}
-          className="btn btn-sm btn-error"
-        >
-          Delete
-        </button>
+    <div className="card bg-base-100 shadow-sm">
+      <div className="card-body gap-4">
+        <h1 className="text-2xl font-bold">{contact.name}</h1>
+        <p>Email: {contact.email ?? "—"}</p>
+        <p>Phone: {contact.phone ?? "—"}</p>
+        <p>Title: {contact.title ?? "—"}</p>
+        <p>Notes: {contact.notes ?? "—"}</p>
+        <p>Company: {contact.companyId}</p>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            onClick={() => setEditing(true)}
+            className="btn btn-sm"
+          >
+            Edit
+          </button>
+          <button
+            type="button"
+            onClick={() => void handleDelete()}
+            disabled={deleting}
+            className="btn btn-sm btn-error"
+          >
+            Delete
+          </button>
+        </div>
+        {deleteError && (
+          <p role="alert" className="alert alert-error">
+            {deleteError}
+          </p>
+        )}
+        <div className="divider my-0" />
+        <nav className="flex gap-4">
+          <Link to={`/deals?contactId=${contact.id}`} className="link">
+            Deals
+          </Link>
+          <Link to={`/deals/new?contactId=${contact.id}`} className="link">
+            New deal
+          </Link>
+        </nav>
       </div>
-      {deleteError && (
-        <p role="alert" className="alert alert-error">
-          {deleteError}
-        </p>
-      )}
-      <nav className="flex gap-4">
-        <Link to={`/deals?contactId=${contact.id}`} className="link">
-          Deals
-        </Link>
-        <Link to={`/deals/new?contactId=${contact.id}`} className="link">
-          New deal
-        </Link>
-      </nav>
     </div>
   );
 }
