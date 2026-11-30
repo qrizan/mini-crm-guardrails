@@ -146,4 +146,4 @@ Full command reference and gotchas: `CLAUDE.md`. Running it fully containerized:
 
 ## Status
 
-Everything above is built. Two things left open on purpose: `User` deactivation, and branch protection plus CodeQL (blocked by GitHub plan limits on a private repo) — details in `docs/changelog.md`. Accepted security trade-offs (not pending, by design) are listed separately in `docs/SECURITY.md`.
+Everything above is built. One thing left open on purpose: `User` deactivation — details in `docs/changelog.md`. Branch protection and CodeQL are both active (`docs/SECURITY.md`). Accepted security trade-offs (not pending, by design) are listed separately in `docs/SECURITY.md`.

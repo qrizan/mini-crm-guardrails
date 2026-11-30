@@ -39,3 +39,10 @@ This recurred twice more, 2026-10-27, as the auth feature grew `main.ts`'s real 
 - No SAST runs until the repository is public or the GitHub plan changes. Until then, type checking, the layering rule from ADR-0001, and code review are the only defenses against the class of bugs CodeQL would catch.
 - The pinned gitleaks version has to be updated in the pre-commit hook and in `ci.yml` together, or the two drift apart.
 - Branch protection on `main` has the same plan-and-visibility limit as SAST: the REST API for it returns 403 ("Upgrade to GitHub Pro or make this repository public to enable this feature") on a private repository on the Free plan. Until the repository is public or the plan changes, nothing enforces pull requests, passing status checks, or a block on force pushes to `main`.
+
+## Update (2026-11-30)
+
+The repository went public, lifting both deferrals above. No new decision was needed, since both were already the plan once the blocker cleared:
+
+- CodeQL is enabled via GitHub's default setup (its own query suite and schedule, not part of `ci.yml`).
+- Branch protection on `main` requires the `ci` status check to pass and the branch to be up to date, enforced for admins too, with force pushes and branch deletion blocked.
