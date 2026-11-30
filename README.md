@@ -2,6 +2,8 @@
 
 This is a small, single-tenant CRM (companies, contacts, deals) built almost entirely by an AI coding agent, documented here as a practical case study in doing that with real guardrails.
 
+[![CI](https://github.com/qrizan/mini-crm-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/qrizan/mini-crm-guardrails/actions/workflows/ci.yml)
+
 ## What this is
 
 - A small CRM (companies, contacts, deals, RBAC, audit trail) built almost entirely by an AI coding agent, under a workflow meant to catch what the AI gets wrong before it ships.
@@ -61,6 +63,8 @@ The full set of working rules behind this diagram, including why the agent never
 
 ```
 mini-crm-guardrails/
+├── .claude/
+│   └── settings.json     tool permissions: denies reading/editing .env, asks before git push/pnpm add/migrate
 ├── apps/
 │   ├── api/                  Fastify + Prisma + MySQL
 │   │   └── src/

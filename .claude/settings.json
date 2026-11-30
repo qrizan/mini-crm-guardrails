@@ -8,16 +8,6 @@
       "Edit(.env.*)",
       "Edit(!.env.example)"
     ],
-    "allow": [
-      "Bash(pnpm install --frozen-lockfile)",
-      "Bash(pnpm --filter @mini-crm/api db:generate)",
-      "Bash(pnpm typecheck)",
-      "Bash(pnpm lint)",
-      "Bash(pnpm format)",
-      "Bash(pnpm format:check)",
-      "Bash(pnpm test)",
-      "Bash(pnpm build)"
-    ],
     "ask": [
       "Bash(git push *)",
       "Bash(pnpm add *)",
