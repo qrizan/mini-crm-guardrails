@@ -38,11 +38,13 @@ Delete (`docs/specs/0012-delete.md`) closes the one CRUD operation missing from 
 
 Delete UI (`docs/specs/0013-delete-ui.md`) puts a "Delete" button next to "Edit" on all three CRM detail pages. It confirms with the browser's native `window.confirm`, then calls the matching `DELETE` endpoint; on success it navigates somewhere the deleted row's siblings are still visible rather than an unfiltered list (a company to `/companies`, a contact to its company's contact list, a deal to its contact's deal list). On failure — including the `409` from `docs/specs/0012-delete.md` when active children block it — the backend's message is shown inline exactly as given, with no client-side wording or pre-checking of children.
 
+UI framework (`docs/specs/0014-ui-framework.md`, `docs/adr/0006-styling.md`) restyles every existing screen with Tailwind CSS and DaisyUI, superseding ADR-0005's "plain CSS, no component library" choice now that six screens showed the exact repeated pattern that choice flagged as the condition for revisiting it. Purely visual: no route, field, or behavior changed, and every existing component test passes unmodified.
+
 CI runs on every pull request against `main`: install with a frozen lockfile, generate the Prisma client, typecheck, lint, format check, test against a MySQL service container, build, and a secret scan with the same gitleaks version as the pre-commit hook. Dependabot alerts and security updates are enabled. Code scanning (CodeQL) is not: a private repository needs GitHub Advanced Security for it, which needs a paid plan; see `docs/adr/0003-ci-and-api-runtime.md`.
 
 Branch protection on `main` is deferred for the same kind of reason: the GitHub REST API rejects it on a private repository on the Free plan (403, "Upgrade to GitHub Pro or make this repository public to enable this feature"). Until the repository is public or the plan changes, a pull request can be merged without CI passing, and `main` accepts force pushes; see `docs/adr/0003-ci-and-api-runtime.md`.
 
-This covers the scope described at the top of this file: companies, contacts, and deals, with role-based access control, an audit trail, user management, and delete, plus all five screens of the frontend that sit in front of them (auth, companies, contacts, deals, and user management), now each with a delete button to match. Two items remain deliberately open; see "Next" at the end of this file for both.
+This covers the scope described at the top of this file: companies, contacts, and deals, with role-based access control, an audit trail, user management, and delete, plus all five screens of the frontend that sit in front of them (auth, companies, contacts, deals, and user management), now each with a delete button to match and styled with Tailwind CSS and DaisyUI. Two items remain deliberately open; see "Next" at the end of this file for both.
 
 ## Users
 
