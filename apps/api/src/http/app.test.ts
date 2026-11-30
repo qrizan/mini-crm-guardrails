@@ -192,6 +192,17 @@ describe("GET /health", () => {
 
     await app.close();
   });
+
+  it("sets @fastify/helmet's default security headers", async () => {
+    const app = buildTestApp();
+
+    const response = await app.inject({ method: "GET", url: "/health" });
+
+    expect(response.headers["x-content-type-options"]).toBe("nosniff");
+    expect(response.headers["x-frame-options"]).toBe("SAMEORIGIN");
+
+    await app.close();
+  });
 });
 
 describe("POST /auth/login", () => {
@@ -260,6 +271,30 @@ describe("POST /auth/login", () => {
     });
 
     expect(response.statusCode).toBe(400);
+
+    await app.close();
+  });
+
+  it("returns 429 after 10 attempts in a minute, from the same IP", async () => {
+    const app = buildTestApp();
+    const payload = { email: "nobody@example.com", password: "whatever" };
+
+    for (let i = 0; i < 10; i++) {
+      const response = await app.inject({
+        method: "POST",
+        url: "/auth/login",
+        payload,
+      });
+      expect(response.statusCode).toBe(401);
+    }
+
+    const response = await app.inject({
+      method: "POST",
+      url: "/auth/login",
+      payload,
+    });
+
+    expect(response.statusCode).toBe(429);
 
     await app.close();
   });
