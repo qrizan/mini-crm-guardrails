@@ -1,5 +1,3 @@
-cat > docs/adr/0003-ci-and-api-runtime.md <<'EOF'
-
 # ADR-0003: CI pipeline, API runtime, and deferred SAST
 
 Status: Accepted

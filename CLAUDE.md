@@ -23,6 +23,8 @@ Run from the repository root. Requires Node.js 24. Written and tested with Claud
 - `pnpm --filter @mini-crm/api db:migrate`: create and apply a migration against `mini_crm_dev` (`DATABASE_URL`).
 - `pnpm --filter @mini-crm/api db:migrate:test`: apply the already-created migrations to `mini_crm_test` (`DATABASE_URL_TEST`), since `db:migrate` only touches the dev database. Needed before the test suite can use a model for the first time.
 - `pnpm --filter @mini-crm/api db:seed-admin`: create the first `Admin` user from `SEED_ADMIN_EMAIL`/`SEED_ADMIN_PASSWORD`. Idempotent; a no-op once any `Admin` exists. Not run automatically.
+- `pnpm dev`: starts `apps/api` only — loads `.env`, validates `DATABASE_URL`, listens on `PORT`/`HOST` (defaults `3000`/`127.0.0.1`).
+- `pnpm --filter @mini-crm/web dev`: starts the Vite dev server for `apps/web`, in a separate terminal from `pnpm dev`. Its proxy forwards API requests to `apps/api` so both share one origin. To use the app locally you need this, `pnpm dev`, and `docker compose up -d` all running at once.
 
 ## Gotchas
 
